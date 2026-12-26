@@ -408,7 +408,9 @@ def _assemble(plan: dict, clips: list[Path], effects: list[dict], destination: P
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
     for clip in clips:
         command += ["-i", str(clip)]
-    graph = [f"[{i}:v:0]settb=AVTB,setpts=PTS-STARTPTS[v{i}];[{i}:a:0]asetpts=PTS-STARTPTS[a{i}]"
+    # FFmpeg 7.1 can clear the frame rate in setpts. Restore it before xfade,
+    # then use the same time base as concat for films mixing cuts and fades.
+    graph = [f"[{i}:v:0]setpts=PTS-STARTPTS,fps={fps},settb=AVTB[v{i}];[{i}:a:0]asetpts=PTS-STARTPTS[a{i}]"
              for i in range(len(clips))]
     video, audio = "[v0]", "[a0]"
     for i in range(1, len(clips)):

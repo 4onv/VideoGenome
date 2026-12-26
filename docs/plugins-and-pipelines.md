@@ -33,7 +33,13 @@ videogenome doctor --pipeline open-source-local    # check every provider of a p
 
 `make` = `produce` + `render`. `produce` alone writes `job.produced.json` so you
 can inspect, replace or re-generate individual inputs (`--only INPUT`, `--force`).
-Generation is cached per input by a hash of the request and provider config.
+Generation is cached per input. The key covers the request, provider chain and
+configuration, bundled recipe digests and the contents of files named in
+`produce.references`. Replacing a reference in place regenerates the inputs
+that use it. The manifest records each file digest under `reference_sha256`.
+The provider still receives paths and the request digest still covers the
+request alone. For dependencies inside a referenced file, such as a texture
+linked from a glTF model, use `--force --only INPUT` after changing the dependency.
 
 ## Capabilities
 
@@ -73,7 +79,8 @@ they can become code, options, URLs or shell syntax (see Security).
 * `voice` / `style` are **roles**; the profile maps them to concrete voices,
   reference audio, themes or colours.
 * `request` values are templates over text inputs only.
-* `references` lists other media inputs passed to the provider as files.
+* Put `references` alongside `request`. List the other media inputs to pass
+  to the provider as files. Paths inside `request.references` are rejected.
 * Timing is derived from the locked timeline. Speech must fit its audio
   track's window, or the producer asks to shorten the script. It is then padded
   to the slot. Clips and music must cover their shot or track.
