@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Motion comics and review frames
+
+- Turn a short exchange into a [four-panel motion comic](docs/motion-comic.md).
+  The new template draws both characters, letters the balloons, matches the
+  button to the sky on the cut and assembles the page in three aspect ratios.
+- Contact sheets for composed films now sample each internal shot and use
+  spare tiles for reveals, comparisons and journey stops.
+
+### Production fixes
+
+- Replacing a named media reference at the same path now invalidates the
+  dependent generation cache. Declare these inputs in `produce.references`.
+- Automatic media and speech requests preserve frame timing. Short sound
+  effects could lose samples when the duration was rounded to milliseconds.
+- Restore the video frame rate before mixing cuts and crossfades in FFmpeg.
+
 ### A film for any brief, with any language model
 - `videogenome film --brief ...` makes a video for a brief no template tells. The
   writer chooses the shots and what each is for (a storyboard); `videogenome.direct`

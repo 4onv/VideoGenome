@@ -533,6 +533,19 @@
    "video": "styles/mosaic.mp4",
    "width": 480
   },
+  "motion-comics": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/motion-comics.jpg",
+   "preset": "colour",
+   "recipe": "scene.motion-comic",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "2d93864a09b8ad90a8afbdab514277f5c32d3ca777bb0501a0482c695f37405b",
+   "style": "motion-comics",
+   "video": "styles/motion-comics.mp4",
+   "width": 480
+  },
   "newsprint-collage": {
    "audio": false,
    "height": 270,
@@ -1134,6 +1147,19 @@
    "template": "social.kinetic-promo",
    "video": "templates/social.kinetic-promo.mp4",
    "width": 360
+  },
+  "social.motion-comic": {
+   "audio": true,
+   "height": 360,
+   "loudness_lufs": -15.7,
+   "poster": "templates/social.motion-comic.jpg",
+   "sample": "motion-comic",
+   "scene_renderer": "Node Canvas",
+   "seconds": 12.01,
+   "source_sha256": "56a294cf199961b3d9f3e650c8c2ddd03539db86b17f0ec07225eedd79b2e5d5",
+   "template": "social.motion-comic",
+   "video": "templates/social.motion-comic.mp4",
+   "width": 640
   },
   "social.motion-showreel": {
    "audio": true,
