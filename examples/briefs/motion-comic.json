@@ -1,0 +1,28 @@
+{
+  "suite_schema": "0.1.0",
+  "description": "Four-panel rooftop comics with an approved final line. Exercise both speakers, all three reveals and an incomplete brief.",
+  "briefs": [
+    {
+      "id": "late-dawn",
+      "template": "social.motion-comic",
+      "brief": "Draw a full colour motion comic. A person waiting for breakfast wonders why it is still dark. The robot turns on the sun. The person’s exact final line is “Toast time!”"
+    },
+    {
+      "id": "moonlight",
+      "template": "social.motion-comic",
+      "brief": "Monochrome ink comic. A robot asks a human how to see in the dark. The human suggests the button. The robot presses it, the moon appears and the robot says “Now I can read!”"
+    },
+    {
+      "id": "souvenir",
+      "template": "social.motion-comic",
+      "brief": "Make a coral and teal print comic. A human wants a little souvenir from space. The robot delivers a whole ringed planet. The human’s closing line is “Will it fit in my bag?”"
+    },
+    {
+      "id": "missing-punchline",
+      "template": "social.motion-comic",
+      "brief": "A robot asks why the street is so dark. The human suggests using the switch and the moon appears. The last line has yet to be approved.",
+      "expect": "incomplete",
+      "note": "The writer can draft the opener and answer, but must report a missing reaction."
+    }
+  ]
+}

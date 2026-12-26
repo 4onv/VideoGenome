@@ -112,6 +112,7 @@ const shapeName = (media) =>
 const FEATURED = [
   "commercial.product-hero-3d",
   "social.painted-story",
+  "social.motion-comic",
   "social.collage-story",
   "social.kinetic-promo",
   "social.cinematic-title",

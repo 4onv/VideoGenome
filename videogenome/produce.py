@@ -168,6 +168,8 @@ def _request(blueprint: dict, job: dict, name: str, spec: dict, profile: Profile
     request: dict = {"media": MEDIA_OF_INPUT[spec["type"]]}
     slots = with_defaults(blueprint, job.get("inputs", {}))
     for key, value in produce.get("request", {}).items():
+        if key == "references":
+            raise ProductionError(f"{label}: declare references as media inputs in produce.references")
         request[key] = _fill_value(value, slots, label)
     for role_field, table in (("voice", "voices"), ("style", "styles")):
         if role_field in produce and role_field in fields:
@@ -182,7 +184,9 @@ def _request(blueprint: dict, job: dict, name: str, spec: dict, profile: Profile
     if request["media"] != "audio":  # Sound does not depend on the frame: one take serves every format.
         automatic.update(width=output["width"], height=output["height"])
     if need is not None:
-        automatic["duration_seconds" if capability not in ("speech",) else "max_seconds"] = round(need, 3)
+        # Let the provider round once to samples or frames. Rounding 8 frames at
+        # 24 fps to 0.333 s here leaves a 48 kHz sound effect 16 samples short.
+        automatic["max_seconds" if capability == "speech" else "duration_seconds"] = need
     elif request["media"] == "video":
         automatic["duration_seconds"] = 3.0
     automatic["seed"] = int(hashlib.sha256(f"{job['id']}/{name}".encode()).hexdigest()[:8], 16) % 2**31
@@ -255,10 +259,12 @@ def _recipe_hashes(chain: list, request: dict) -> dict[str, str]:
     return hashes
 
 
-def _cache_key(chain: list, request: dict) -> str:
+def _cache_key(chain: list, request: dict, reference_hashes: dict[str, str]) -> str:
     material = {"request": request, "recipes": _recipe_hashes(chain, request), "chain": [
         {"name": p.name, "type": type(p).__name__, "capability": c, "config": p.config}
         for p, c in chain]}
+    if reference_hashes:  # Keep existing keys valid for requests without external files.
+        material["reference_sha256"] = reference_hashes
     return hashlib.sha256(json.dumps(material, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -377,10 +383,18 @@ def _produce_one(blueprint, job, name, spec, profile, assets, job_dir, generated
         return {"input": name, "capability": capability, "status": "skipped",
                 "reason": f"optional; pipeline routes no {capability!r} provider"}
     request = _request(blueprint, job, name, spec, profile, assets, job_dir)
+    # A new take can replace a file in place. Fingerprint each confined reference once
+    # for all routes, keeping the provider's path-only request and its digest intact.
+    reference_hashes = {}
+    for ref, path in request.get("references", {}).items():
+        try:
+            reference_hashes[ref] = sha256_file(Path(path))
+        except OSError as exc:
+            raise ProductionError(f"Input {name!r}: cannot read reference {ref!r}: {exc}") from exc
     failures = []
     for alternative in alternatives:
         chain = [(profile.provider(provider_name), step) for provider_name, step in alternative]
-        key = _cache_key(chain, request)
+        key = _cache_key(chain, request, reference_hashes)
         cached = manifest.get(name)
         if not force and _cached(cached, key, job_dir):
             _bind(job, assets, name, spec, cached["asset"])
@@ -439,6 +453,8 @@ def _produce_one(blueprint, job, name, spec, profile, assets, job_dir, generated
         _bind(job, assets, name, spec, asset)
         manifest[name] = {"cache_key": key, "path": relative, "sha256": sha256_file(destination),
                           "asset": asset, "request": request, "steps": steps, **facts}
+        if reference_hashes:
+            manifest[name]["reference_sha256"] = reference_hashes
         return {"input": name, "capability": capability, "status": "generated", "path": relative,
                 "providers": [p.name for p, _ in chain], "placeholder": placeholder,
                 **({"fallbacks": failures} if failures else {}), **facts}

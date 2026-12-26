@@ -1,0 +1,234 @@
+{
+  "schema_version": "0.6.0",
+  "id": "social.motion-comic",
+  "version": "0.1.0",
+  "title": "Motion comic in four panels",
+  "category": "social",
+  "description": "A 12-second rooftop gag for two characters, readable with the sound off. A person and a robot trade lines, the robot presses a button and the circle becomes a sun, moon or ringed planet. The speaker gets the last word as the four panels form a page. The code draws the art and letters the balloons. Short sound effects accompany the action.",
+  "tags": ["social", "story", "comic", "dialogue", "animation", "code_animation", "match_cut", "renderable"],
+  "inputs": {
+    "question": {
+      "type": "string",
+      "required": true,
+      "fill": "write",
+      "max_chars": 28,
+      "stated_numbers": true,
+      "description": "A short fictional question from the opening speaker that sets up the reveal. Avoid names and factual claims."
+    },
+    "reply": {
+      "type": "string",
+      "required": true,
+      "fill": "write",
+      "max_chars": 28,
+      "stated_numbers": true,
+      "description": "The other character answers in a few words. Leave the surprise for the last panel. The robot presses the button."
+    },
+    "effect": {
+      "type": "string",
+      "required": false,
+      "default": "CLICK!",
+      "fill": "write",
+      "max_chars": 8,
+      "stated_numbers": true,
+      "description": "One lettered sound for the button press, such as CLICK! or TAP! This changes the lettering only."
+    },
+    "reaction": {
+      "type": "string",
+      "required": true,
+      "fill": "verbatim",
+      "max_chars": 24,
+      "description": "Copy the approved final line of the opening speaker exactly from the brief. Report it missing if no punchline is given."
+    },
+    "speaker": {
+      "type": "string",
+      "required": false,
+      "enum": ["human", "robot"],
+      "default": "human",
+      "description": "The one who asks the question and reacts to the reveal. The other character answers."
+    },
+    "reveal": {
+      "type": "string",
+      "required": false,
+      "enum": ["sun", "moon", "planet"],
+      "default": "sun",
+      "description": "The round object revealed in the sky. Choose planet for a ringed planet."
+    },
+    "look": {
+      "type": "string",
+      "required": false,
+      "enum": ["colour", "ink", "risograph"],
+      "default": "colour",
+      "description": "Choose full colour, monochrome ink or a simulated coral and teal print."
+    },
+    "scene": {
+      "type": "video",
+      "required": false,
+      "description": "Timed panels and dialogue drawn from the script unless an approved animation is supplied.",
+      "produce": {
+        "capability": "procedural",
+        "request": {
+          "recipe": "scene.motion-comic",
+          "preset": "{{look}}",
+          "params": {
+            "question": "{{question}}",
+            "reply": "{{reply}}",
+            "effect": "{{effect}}",
+            "reaction": "{{reaction}}",
+            "speaker": "{{speaker}}",
+            "reveal": "{{reveal}}"
+          }
+        }
+      }
+    },
+    "swipe": {
+      "type": "audio",
+      "required": false,
+      "description": "Air as the second panel arrives and the page opens.",
+      "produce": {"capability": "procedural", "request": {"recipe": "audio.transition", "preset": "whoosh"}}
+    },
+    "click": {
+      "type": "audio",
+      "required": false,
+      "description": "Button click at the lettered effect.",
+      "produce": {"capability": "procedural", "request": {"recipe": "audio.transition", "preset": "soft-click"}}
+    },
+    "chime": {
+      "type": "audio",
+      "required": false,
+      "description": "Chime when the button becomes a circle in the sky.",
+      "produce": {"capability": "procedural", "request": {"recipe": "audio.transition", "preset": "chime"}}
+    }
+  },
+  "copy_examples": [
+    {
+      "brief": "In a colour rooftop comic the human asks about the missing sun. The robot switches it on with a CLICK! End with “Morning!”",
+      "inputs": {
+        "question": "Where’s the sun?",
+        "reply": "I’ll switch it on.",
+        "effect": "CLICK!",
+        "reaction": "Morning!",
+        "speaker": "human",
+        "reveal": "sun",
+        "look": "colour"
+      },
+      "note": "The human speaks first and last. The final line comes directly from the brief."
+    },
+    {
+      "brief": "Draw a black and white bedtime joke. The robot wants a night-light and the human points out the switch. The robot taps it, the moon appears and the robot says “Sweet dreams!”",
+      "inputs": {
+        "question": "Got a night-light?",
+        "reply": "Try that button.",
+        "effect": "TAP!",
+        "reaction": "Sweet dreams!",
+        "speaker": "robot",
+        "reveal": "moon",
+        "look": "ink"
+      },
+      "note": "The robot asks and reacts. The human suggests the button, and the robot still presses it."
+    },
+    {
+      "brief": "Make a two-ink comic. A person asks a robot for a ring and gets a whole ringed planet instead. End on “Wrong size!”",
+      "inputs": {
+        "question": "Can I have a ring?",
+        "reply": "Try this one.",
+        "effect": "CLICK!",
+        "reaction": "Wrong size!",
+        "speaker": "human",
+        "reveal": "planet",
+        "look": "risograph"
+      },
+      "note": "Save the ringed planet for the last panel so the artwork delivers the joke."
+    }
+  ],
+  "style": {
+    "mood": "playful rooftop comedy",
+    "palette": ["#15162C", "#FFF8E6", "#FF5541", "#FFCF37", "#4BE5C2"],
+    "typography": "Bold measured lettering inside balloons and an impact burst",
+    "pacing": "dynamic"
+  },
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "captions": false,
+    "poster_frame": 267,
+    "review_frames": [33, 99, 126, 145, 161, 162, 212, 267],
+    "silent_cut": true,
+    "loudness": {"target_lufs": -16, "max_true_peak_dbtp": -1},
+    "formats": {
+      "9x16": {"width": 1080, "height": 1920},
+      "1x1": {"width": 1080, "height": 1080}
+    }
+  },
+  "engines": ["ffmpeg", "browser"],
+  "scenes": [
+    {
+      "id": "rooftop",
+      "role": "comic_reveal",
+      "duration_frames": 288,
+      "shots": [
+        {
+          "id": "strip",
+          "kind": "animation",
+          "duration_frames": 288,
+          "engine_hint": "browser",
+          "fit": "cover",
+          "direction": {
+            "action": "Ask a question, answer it, press the switch and react to the new sky. Gather the four panels onto one page.",
+            "camera_move": "Cut from the round button to the sky object at the same position and size, then pull back to the full page."
+          },
+          "input_refs": ["scene", "question", "reply", "reaction"]
+        }
+      ]
+    }
+  ],
+  "timeline": {
+    "source_audio": "mute",
+    "audio_tracks": [
+      {"id": "reply_in", "input_ref": "swipe", "start_frame": 60, "duration_frames": 18, "gain_db": -8},
+      {"id": "press", "input_ref": "click", "start_frame": 139, "duration_frames": 9, "gain_db": -6},
+      {"id": "sky", "input_ref": "chime", "start_frame": 162, "duration_frames": 36, "gain_db": -6},
+      {"id": "page_out", "input_ref": "swipe", "start_frame": 235, "duration_frames": 18, "gain_db": -9}
+    ]
+  },
+  "rules": {
+    "allow_scene_reordering": false,
+    "locked_elements": ["style", "output", "scenes", "timeline"],
+    "notes": [
+      "A writer may draft the first two balloons. Keep the approved reaction verbatim. The effect is drawn on the page and has a fixed click sound.",
+      "The robot always presses the button. Changing speaker swaps the question, answer and reaction between the two actors.",
+      "The picture is a code-drawn animation. The dialogue appears as lettering only. The print textures are simulations.",
+      "At 24 fps the panels open at frames 0, 66, 126 and 162. The page assembles from frame 240."
+    ]
+  },
+  "quality_gates": [
+    {
+      "id": "programme_loudness",
+      "mode": "automated",
+      "description": "Integrated loudness is within 1 LU of the -16 LUFS target.",
+      "check": {"metric": "integrated_lufs", "min": -17, "max": -15}
+    },
+    {
+      "id": "true_peak_headroom",
+      "mode": "automated",
+      "description": "Decoded true peak stays at or below -0.5 dBTP after AAC encoding.",
+      "check": {"metric": "true_peak_dbtp", "max": -0.5}
+    },
+    {
+      "id": "no_dead_picture",
+      "mode": "automated",
+      "description": "No stretch of blank picture lasts longer than half a second.",
+      "check": {"metric": "longest_blank_seconds", "max": 0.5}
+    },
+    {
+      "id": "story_review",
+      "mode": "human",
+      "description": "Check the balloon tails identify the right speakers, text stays readable, and the button and sky object align across frames 161 and 162 in each delivery format."
+    },
+    {
+      "id": "copy_and_rights_review",
+      "mode": "human",
+      "description": "Check the lines against the brief, confirm the approved punchline and review rights for all copy and any supplied media."
+    }
+  ]
+}

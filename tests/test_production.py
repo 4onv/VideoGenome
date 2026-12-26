@@ -1,15 +1,19 @@
 """Integration tests for production jobs, immutable plans, and the FFmpeg adapter."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import subprocess
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 from videogenome.compiler import ROOT, ProductionError, compile_job
-from videogenome.render import probe, render
+from videogenome.produce import _request, produce
+from videogenome.profile import Profile
+from videogenome.render import _audio_sources, probe, render
 
 DEMO = ROOT / "examples" / "three-card-explainer" / "job.json"
 HYBRID = ROOT / "templates" / "reference" / "hybrid-assembly-smoke" / "blueprint.json"
@@ -36,6 +40,40 @@ class ProductionCompilerTests(unittest.TestCase):
         self.assertEqual(plan["segments"][0]["text"], "Videos have a genome")
         self.assertEqual(len(plan["template_sha256"]), 64)
         self.assertEqual(plan["quality_gates"][1]["status"], "not_evaluated")
+
+    def test_speech_limit_preserves_frame_precision_and_explicit_overrides(self) -> None:
+        speech = {"type": "audio", "produce": {"capability": "speech", "request": {"text": "Hi"}}}
+        track = {"input_ref": "voice", "in_frame": 2}
+        blueprint = {"inputs": {"voice": speech}, "output": {"fps": 24}, "style": {}, "scenes": [],
+                     "timeline": {"audio_tracks": [track]}}
+        for frames in (6, 8, 10):
+            with self.subTest(frames=frames):
+                track["duration_frames"] = frames
+                request = _request(blueprint, self.job, "voice", speech, None, {}, self.root)
+                self.assertEqual(request["max_seconds"], (2 + frames) / 24)
+        speech["produce"]["request"]["max_seconds"] = 0.25
+        request = _request(blueprint, self.job, "voice", speech, None, {}, self.root)
+        self.assertEqual(request["max_seconds"], 0.25)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe") and
+                         all(importlib.util.find_spec(m) for m in ("numpy", "scipy")),
+                         "FFmpeg, numpy and scipy required")
+    def test_produced_transition_covers_eight_frames_at_24_fps(self) -> None:
+        blueprint = json.loads(Path(self.job["template"]).read_text(encoding="utf-8"))
+        blueprint["inputs"]["music"]["produce"]["request"] = {"recipe": "audio.transition", "preset": "impact"}
+        blueprint["timeline"]["audio_tracks"] = [
+            {"id": "impact", "input_ref": "music", "start_frame": 72, "duration_frames": 8, "gain_db": 0}
+        ]
+        template = self.root / "blueprint.json"
+        template.write_text(json.dumps(blueprint), encoding="utf-8")
+        self.job["template"] = str(template)
+        produced, _ = produce(self.write_job(), Profile.load("procedural"), only=["music"],
+                              template_dirs=[self.root])
+        plan = compile_job(produced, template_dirs=[self.root])
+        source, = _audio_sources(plan, self.root)
+        with wave.open(str(source), "rb") as wav:
+            self.assertEqual(wav.getframerate(), 48_000)
+            self.assertEqual(wav.getnframes(), 16_000)
 
     def test_rejects_wrong_template_version(self) -> None:
         self.job["template_version"] = "42.0.0"

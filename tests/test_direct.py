@@ -17,10 +17,11 @@ from unittest import mock
 
 from tests.test_fill import ScriptedWriter
 from tests.test_plugins import _Server
-from videogenome import arcs, direct
+from videogenome import arcs, direct, film
 from videogenome.bench import run_bench
 from videogenome.blueprint import validate_blueprint
 from videogenome.compiler import ProductionError
+from videogenome.deliverables import review_frames
 from videogenome.fill import Filler, check_values, slot_contracts
 from videogenome.mcp_server import Server
 from videogenome.plugins import PluginError
@@ -150,6 +151,57 @@ class ComposeTests(unittest.TestCase):
                     blueprint = direct.compose(direct.from_arc(name), aspect=aspect)
                     self.assertEqual(validate_blueprint(blueprint), [])
                     self.assertEqual(len(blueprint["output"]["formats"]), 2)
+
+    def _review_times(self, blueprint: dict) -> list[list[float]]:
+        """Times within each staged shot, as sampled by the contact sheet exporter."""
+        output = blueprint["output"]
+        frames = blueprint["scenes"][0]["duration_frames"]
+        shots = blueprint["inputs"]["scene"]["produce"]["request"]["params"]["shots"]
+        poster, samples = review_frames({"output": output, "segments": [
+            {"start_frame": 0, "duration_frames": frames}]})
+        self.assertEqual(poster, output["poster_frame"])
+        self.assertEqual(samples, sorted(set(samples)))
+        self.assertLessEqual(len(samples), 12)
+        times = [frame / output["fps"] for frame in samples]
+        result = []
+        for start, end in film.plan(shots, frames / output["fps"]):
+            local = [t - start for t in times if start <= t < end]
+            self.assertTrue(local, f"No review tile in [{start}, {end}): {times}")
+            # The longest transition straddles the cut by half a second on either side.
+            self.assertGreater(min(local), 0.5)
+            self.assertLess(max(local), end - start - 0.5)
+            result.append(local)
+        self.assertEqual(sum(map(len, result)), len(samples))
+        return result
+
+    def test_contact_sheet_includes_every_shot_of_every_arc(self) -> None:
+        for name in arcs.discover():
+            with self.subTest(arc=name):
+                self._review_times(direct.compose(direct.from_arc(name)))
+
+    def test_review_samples_the_stops_and_overview_of_a_scaled_journey(self) -> None:
+        blueprint = direct.compose(BOARD, seconds=27.37, brief=BRIEF)
+        _, route, _, _ = self._review_times(blueprint)
+        shots = blueprint["inputs"]["scene"]["produce"]["request"]["params"]["shots"]
+        duration = blueprint["scenes"][0]["duration_frames"] / blueprint["output"]["fps"]
+        start, end = film.plan(shots, duration)[1]
+        stops = [0.0] + [cue["at"] - start for cue in film.cues(shots, duration) if cue["what"] == "stop"]
+        self.assertEqual(len(route), len(stops) + 1)
+        for offset, sample in zip(stops, route):
+            self.assertGreater(sample, offset + 0.5)
+            self.assertLess(sample, offset + stops[1] - 0.45)
+        self.assertGreater(route[-1], end - start - 1.5)
+
+    def test_extra_reveals_cannot_crowd_out_the_final_shots(self) -> None:
+        beats = [{"shot": kind, "role": f"part{i}", "purpose": "How to grow seeds"}
+                 for i, kind in enumerate(["versus", "correction"] * 4 + ["signoff"])]
+        times = self._review_times(direct.compose(changed(beats=beats), seconds=50.07))
+        self.assertEqual(sum(map(len, times)), 12)
+        self.assertEqual(len(times[-1]), 1)
+        for pair in times[:2]:
+            before, after = pair
+            self.assertLess(before, 2)
+            self.assertGreater(after, 4)
 
     def test_it_is_repeatable_and_says_nobody_reviewed_it(self) -> None:
         first, second = (direct.compose(BOARD, seconds=26, brief=BRIEF) for _ in range(2))

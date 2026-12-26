@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="docs/media/showcase.gif" width="960" alt="Nine VideoGenome scenes playing at once: kinetic type, a comic-panel story, a shadow-puppet story, a low-poly 3D world, a whiteboard counter, a route map, a chalkboard explainer, a 3D product hero and a cardboard diorama">
-  <br><sub>Nine of 38 ready-to-fill video classes, rendered from code with invented sample copy. No footage, no API keys.</sub>
+  <br><sub>Nine of 39 ready-to-fill video classes, rendered from code with invented sample copy. No footage, no API keys.</sub>
 </p>
 
 Frontier models can write striking videos as code: kinetic type, data stories,
@@ -76,17 +76,29 @@ videogenome genome physics-sim --prompt   # the authoring prompt for an agent
 | Product | 3D product hero (three.js stand-in: bottle, can, jar, box, device) · app launch with stylised UI · product turntable (your .glb) · cinematic reveal (your footage) |
 | 3D | Cinematic title over a generated valley flyover or orbital sunrise · low-poly world explainer |
 | Social | Directed film: promo, explainer or myth-buster told in shots with a moving camera, ten looks · event teaser (3-2-1 and days-to-go) · editorial paper collage · vertical tips listicle · beat-the-clock quiz challenge · UGC testimonial (your footage) |
-| Story | Character micro-story · picture that draws itself · puppet and craft story · diorama story in 3D (HD pixel, cardboard) · route map on Natural Earth coastlines |
+| Story | [Four-panel motion comic](docs/motion-comic.md) · character micro-story · picture that draws itself · puppet and craft story · diorama story in 3D (HD pixel, cardboard) · route map on Natural Earth coastlines |
 | Generative / music | Quote or lyric loop over generative art · tempo-locked beat visualizer |
 | Code | Browser code reveal with syntax highlighting · typing reel (Type-Simulator) |
 | Documentary | Mini documentary from CC0 footage · woodcut print history |
 
-Every code-animated template above renders 16:9, 9:16 and 1:1 from one job
-(the chart story: 16:9 and 9:16), each format reviewed frame by frame.
+The code-animated templates above render 16:9, 9:16 and 1:1 from one job
+(the chart story supports 16:9 and 9:16). Review each format before publishing.
 
 Ready code: generative backdrops (aurora, bokeh, dot wave, mesh-gradient shader,
 flow lines) and procedural music and sound (pads, lo-fi, pulse, transitions).
 Prompt only, for now: physics simulations, games in attract mode, infinite zooms.
+
+## Make a motion comic
+
+[![A robot switches on the sun, shown as a four-panel comic](previews/templates/social.motion-comic.jpg)](previews/templates/social.motion-comic.mp4)
+
+The robot presses a button. On the next frame the same circle is the sun.
+Change the dialogue, swap the speakers or turn the button into a moon or
+ringed planet. [Try the example or write a brief](docs/motion-comic.md).
+
+~~~bash
+videogenome make examples/motion-comic/job.json --pipeline procedural --format all -o out/comic.mp4
+~~~
 
 ## One story, many looks
 
@@ -114,7 +126,7 @@ collage in eight design languages:
 </p>
 
 ~~~bash
-videogenome styles --search chalk                    # 76 renderable looks, 79 described only
+videogenome styles --search chalk                    # 77 renderable looks, 78 described only
 videogenome create social.character-story --style "Rubber Hose" \
   --brief brief.txt --pipeline procedural-writer -o out/story.mp4
 ~~~

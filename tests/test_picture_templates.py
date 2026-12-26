@@ -1,4 +1,4 @@
-"""Job contracts of the painted-story and collage-story templates.
+"""Job contracts of the painted, collage and motion comic stories.
 
 Layout fit and rendered output are covered by test_formats (every format) and the
 CI scene renders; these cases cover what a job may and may not contain.
@@ -13,8 +13,9 @@ from pathlib import Path
 from videogenome.compiler import ROOT, ProductionError, compile_job, find_template, read_json
 
 TEMPLATES = {
-    "painted-story": {"picture": "painting", "required": "line_2", "choice": "look"},
-    "collage-story": {"picture": "collage", "required": "headline", "choice": "motif_1"},
+    "painted-story": {"picture": "painting", "frames": 540, "required": "line_2", "choices": ("look",)},
+    "collage-story": {"picture": "collage", "frames": 540, "required": "headline", "choices": ("motif_1",)},
+    "motion-comic": {"picture": "scene", "frames": 288, "required": "reaction", "choices": ("look", "speaker", "reveal")},
 }
 
 
@@ -33,7 +34,7 @@ class PictureTemplateJobTests(unittest.TestCase):
         for name, slots in TEMPLATES.items():
             with self.subTest(template=name):
                 plan = self.compile(self.sample(name))
-                self.assertEqual(plan["total_frames"], 540)
+                self.assertEqual(plan["total_frames"], slots["frames"])
                 self.assertIn(slots["picture"], plan["pending_inputs"])
 
     def test_sound_cues_stay_inside_the_picture(self) -> None:
@@ -51,11 +52,12 @@ class PictureTemplateJobTests(unittest.TestCase):
                 del job["inputs"][slots["required"]]
                 with self.assertRaisesRegex(ProductionError, "Missing required input"):
                     self.compile(job)
-            with self.subTest(template=name, case="choice"):
-                job = self.sample(name)
-                job["inputs"][slots["choice"]] = "oil-on-canvas"
-                with self.assertRaisesRegex(ProductionError, "must be one of"):
-                    self.compile(job)
+            for choice in slots["choices"]:
+                with self.subTest(template=name, choice=choice):
+                    job = self.sample(name)
+                    job["inputs"][choice] = "oil-on-canvas"
+                    with self.assertRaisesRegex(ProductionError, "must be one of"):
+                        self.compile(job)
 
     def test_a_still_cannot_stand_in_for_the_rendered_picture(self) -> None:
         for name, slots in TEMPLATES.items():

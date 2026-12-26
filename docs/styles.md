@@ -79,6 +79,7 @@ class (genome) or a recipe (regenerate with `python -m tools.style_coverage`).
 | Flat Vector Cartoon | `social.character-story` `look=flat-vector` |
 | Rubber Hose | `social.character-story` `look=rubber-hose` |
 | Comic Panels | `social.character-story` `look=comic-panels` |
+| [Motion Comics](motion-comic.md) | `social.motion-comic` `look=colour` |
 | Manga Screentone | `social.character-story` `look=manga-screentone` |
 | Felt and Fabric | `social.puppet-story` `look=felt-board` |
 | Embroidery | `social.puppet-story` `look=embroidery` |
@@ -127,10 +128,10 @@ arrive and how shots change.
 | Flat Pop | `social.directed-promo`, `educational.directed-explainer`, `social.myth-buster` `look=flat-pop` | promo, explainer |
 | Grainy Gradient | `social.directed-promo`, `educational.directed-explainer`, `social.myth-buster` `look=grainy-gradient` | promo, explainer |
 
-Motion comics are Comic Panels. Animated Chart is 16:9 and 9:16 only (its
-template has no square format); everything else is 16:9, 9:16 and 1:1. A style
-names a look, not a story: Whiteboard draws an explainer and a set of numbers, and
-the narrative is the template's.
+The existing alias `motion comic` still selects Comic Panels for a character
+story. Use `motion-comics` or `four-panel comic` for the two-speaker rooftop
+scene. Animated Chart supports 16:9 and 9:16. The other looks above also
+support square output.
 
 The counter looks are new code in `scene.stat-reveal` 0.3.0. Swiss hangs
 flush-left type on a visible column grid with beat numbers (`01 / 03`). Editorial

@@ -100,7 +100,7 @@ staged material as authentic evidence.
 
 ## #14: Whiteboard, sketchnote, counters and motion design
 
-25 names: 20 template, 5 prompt.
+25 names: 21 template, 4 prompt.
 
 ### Starter styles
 
@@ -119,7 +119,7 @@ staged material as authentic evidence.
 | Blueprint / technical drawing | style `blueprint` | template |  |
 | Infographic | style `animated-infographic` | prompt |  |
 | Animated maps | style `animated-route-map` | template |  |
-| Motion comics | style `motion-comics` | prompt |  |
+| Motion comics | style `motion-comics` | template |  |
 | Kinetic typography | style `kinetic-typography` | template |  |
 | Editorial typography | style `editorial-typography` | template |  |
 | Swiss / grid design | style `swiss-grid` | template |  |

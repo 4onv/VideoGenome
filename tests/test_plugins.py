@@ -18,7 +18,7 @@ from unittest import mock
 from tools.create_editorial_demo import write_tone
 from videogenome import plugins
 from videogenome.blueprint import validate_blueprint
-from videogenome.compiler import ROOT, ProductionError, compile_job
+from videogenome.compiler import ROOT, ProductionError, compile_job, sha256_file
 from videogenome.pipeline import run_render
 from videogenome.plugins import (
     Analyzer, PluginError, Renderer, available, check_request, load_type,
@@ -475,6 +475,66 @@ class ProduceTests(unittest.TestCase):
         write(self.job, job)
         _, report = produce(self.job, Profile.load("animatic"))
         self.assertNotIn("slide_1_voice", {e["input"] for e in report})
+
+    def test_reference_paths_must_come_from_declared_media_inputs(self) -> None:
+        templates = self.root / "templates"
+        blueprint = json.loads((ROOT / "templates/educational/narrated-slides/blueprint.json").read_text())
+        blueprint["id"] = "test.invalid-references"
+        blueprint["inputs"]["slide_1_image"]["produce"]["request"]["references"] = {"source": "{{title}}"}
+        write(templates / "blueprint.json", blueprint)
+        job = json.loads(self.job.read_text())
+        job["template"] = blueprint["id"]
+        write(self.job, job)
+        with self.assertRaisesRegex(ProductionError, r"produce\.references"):
+            produce(self.job, Profile.load("animatic"), template_dirs=[templates], only=["slide_1_image"])
+
+    def test_replacing_a_reference_only_regenerates_its_dependants(self) -> None:
+        # A local converter copies the first recording into the second slot.
+        # The third recording has its own independent production request.
+        templates = self.root / "templates"
+        blueprint = json.loads((ROOT / "templates/educational/narrated-slides/blueprint.json").read_text())
+        blueprint["id"] = "test.reference-audio"
+        blueprint["inputs"]["slide_2_voice"]["produce"] = {
+            "capability": "voice_conversion", "references": ["slide_1_voice"]}
+        write(templates / "blueprint.json", blueprint)
+        reference = self.job.parent / "take.wav"
+        write_tone(reference, 200, 0.3)
+        job = json.loads(self.job.read_text())
+        job["template"] = blueprint["id"]
+        job["inputs"]["slide_1_voice"] = "recorded"
+        job["assets"]["recorded"] = {"kind": "audio", "path": reference.name,
+                                      "origin": {"type": "rendered", "description": "test tone"},
+                                      "rights": {"cleared": True, **RIGHTS}}
+        write(self.job, job)
+        vc = {"type": "command", "config": {
+            "capabilities": ["voice_conversion"], "extension": ".wav", "output_rights": RIGHTS,
+            "argv": ["{python}", "{profile_dir}/vc.py", "--source", "{references.slide_1_voice}",
+                     "--voice", "test", "--out", "{output}"]}}
+        profile = self.profile({"vc": vc, "tts": self.tts()}, {"voice_conversion": "vc", "speech": "tts"})
+
+        def run() -> dict:
+            _, report = produce(self.job, profile, template_dirs=[templates], only=["slide_2_voice", "slide_3_voice"])
+            return {e["input"]: e["status"] for e in report}
+
+        self.assertEqual(run(), {"slide_2_voice": "generated", "slide_3_voice": "generated"})
+        manifest = self.job.parent / "generated/manifest.json"
+        before = json.loads(manifest.read_text())
+        self.assertEqual(run(), {"slide_2_voice": "cached", "slide_3_voice": "cached"})
+        stat = reference.stat()
+        write_tone(reference, 400, 0.3)
+        os.utime(reference, ns=(stat.st_atime_ns, stat.st_mtime_ns))  # Same name, size and timestamps.
+        self.assertEqual(run(), {"slide_2_voice": "generated", "slide_3_voice": "cached"})
+        after = json.loads(manifest.read_text())
+        self.assertEqual(before["slide_2_voice"]["request"], after["slide_2_voice"]["request"])
+        self.assertNotEqual(before["slide_2_voice"]["sha256"], after["slide_2_voice"]["sha256"])
+        self.assertEqual(after["slide_2_voice"]["reference_sha256"], {"slide_1_voice": sha256_file(reference)})
+        self.assertNotIn("reference_sha256", after["slide_3_voice"])
+        with mock.patch("videogenome.produce.sha256_file", side_effect=PermissionError("unreadable")):
+            with self.assertRaisesRegex(ProductionError, "cannot read reference 'slide_1_voice'"):
+                run()
+        reference.unlink()
+        with self.assertRaisesRegex(ProductionError, "Missing asset file"):
+            run()
 
     def test_real_command_speech_is_conformed_to_the_locked_slot(self) -> None:
         profile = self.profile({"tts": self.tts()}, {"speech": "tts"})

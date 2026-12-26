@@ -1,0 +1,18 @@
+{
+  "job_schema": "0.1.0",
+  "id": "sample.motion-comic",
+  "template": "social.motion-comic",
+  "template_version": "0.1.0",
+  "inputs": {
+    "question": "Where’s the sun?",
+    "reply": "I’ll switch it on.",
+    "effect": "CLICK!",
+    "reaction": "Morning!",
+    "speaker": "human",
+    "reveal": "sun",
+    "look": "colour"
+  },
+  "assets": {},
+  "shot_assets": {},
+  "approved_gates": []
+}

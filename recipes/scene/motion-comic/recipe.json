@@ -1,0 +1,37 @@
+{
+  "recipe_schema": "0.1.0",
+  "id": "scene.motion-comic",
+  "version": "0.1.0",
+  "title": "Four-panel motion comic",
+  "description": "A person and a robot trade lines on a rooftop. A close-up of the button cuts to a sun, moon or ringed planet in the same position. Three speech balloons, one lettered effect and a final view of the whole page.",
+  "media": ["video", "image"],
+  "runtime": "browser",
+  "entry": "index.html",
+  "timing": "clock",
+  "libraries": ["vg-scene", "vg-story"],
+  "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "question": {"type": "string", "minLength": 1, "maxLength": 28, "default": "Where’s the sun?", "description": "Opening balloon from the chosen speaker"},
+      "reply": {"type": "string", "minLength": 1, "maxLength": 28, "default": "I’ll switch it on.", "description": "The other character’s answer before the button press"},
+      "effect": {"type": "string", "minLength": 1, "maxLength": 8, "default": "CLICK!", "description": "One short sound effect lettered beside the switch"},
+      "reaction": {"type": "string", "minLength": 1, "maxLength": 24, "default": "Morning!", "description": "Final balloon from the character who asked the question"},
+      "speaker": {"enum": ["human", "robot"], "default": "human", "description": "Who asks and reacts. The other character answers. The robot always presses the button."},
+      "reveal": {"enum": ["sun", "moon", "planet"], "default": "sun", "description": "What the button becomes on the cut. The planet has rings."},
+      "look": {"enum": ["colour", "ink", "risograph"], "default": "colour", "description": "Full colour, monochrome ink or simulated two-ink print"}
+    }
+  },
+  "presets": {
+    "colour": {"look": "colour"},
+    "ink": {"look": "ink"},
+    "risograph": {"look": "risograph"}
+  },
+  "tags": ["story", "comic", "dialogue", "character", "match-cut", "lettering"],
+  "license": "MIT",
+  "authors": ["VideoGenome contributors"],
+  "notes": [
+    "At 12 seconds the four panels start at 0, 2.75, 5.25 and 6.75 seconds. The page assembles at 10 seconds.",
+    "The recipe paints the dialogue and the effect. The template supplies sound cues. There is no recorded speech or lip sync."
+  ]
+}

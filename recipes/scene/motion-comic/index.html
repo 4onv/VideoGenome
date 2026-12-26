@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Motion comic</title>
+<canvas id="vg"></canvas>
+<script type="module">
+import * as vg from "../../_lib/vg-scene/vg-scene.js";
+import { makeComic } from "./comic.js";
+
+const { W, H, D, P, seed } = vg.setup({
+  question: "Where’s the sun?", reply: "I’ll switch it on.", effect: "CLICK!", reaction: "Morning!",
+  speaker: "human", reveal: "sun", look: "colour",
+}, { width: 1920, height: 1080, duration_seconds: 12, seed: 1 });
+vg.loop(makeComic(vg.canvas2d(), W, H, D, P, seed));
+</script>

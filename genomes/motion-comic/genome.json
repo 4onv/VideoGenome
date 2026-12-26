@@ -1,0 +1,25 @@
+{
+  "genome_schema": "0.1.0",
+  "id": "motion-comic",
+  "title": "Four-panel motion comic",
+  "summary": "A person and a robot trade lines on a rooftop. A button becomes a circle in the sky in a match cut. The four panels come together on a lettered page.",
+  "family": "story",
+  "formats": ["16:9", "9:16", "1:1"],
+  "duration_seconds": [12, 12],
+  "recipes": ["scene.motion-comic"],
+  "templates": ["social.motion-comic"],
+  "prompt": "prompt.md",
+  "needs": [],
+  "techniques": [
+    "Canvas 2D with an articulated character rig",
+    "Measured speech balloons and sound-effect lettering",
+    "Object match cut from button to sky",
+    "Four-panel page layout with timed sound effects"
+  ],
+  "limits": [
+    "One rooftop, two original characters and four fixed panels. The robot always presses the button.",
+    "The reveal is a sun, a moon or a ringed planet. Choose a punchline that fits the picture.",
+    "The brief must supply the exact closing reaction. Dialogue appears as text only.",
+    "The renderer draws the artwork. It cannot animate an uploaded page or import characters."
+  ]
+}

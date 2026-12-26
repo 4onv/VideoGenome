@@ -476,6 +476,7 @@ def compose_film(board: dict, *, seconds: float | None = None, aspect: str = "9x
                   "typography": "Lockups sized to the frame; each look brings its own faces"},
         "output": {"width": SIZES[aspect][0], "height": SIZES[aspect][1], "fps": FPS, "captions": False,
                    "poster_frame": round(min(shots[0]["seconds"] * 0.8, frames / FPS - 0.1) * FPS),
+                   "review_frames": film.review_frames(shots, frames, FPS),
                    "loudness": {"target_lufs": lufs, "max_true_peak_dbtp": -1.0},
                    "formats": {other: {"width": w, "height": h} for other, (w, h) in SIZES.items() if other != aspect}},
         "engines": ["ffmpeg", "browser"],
