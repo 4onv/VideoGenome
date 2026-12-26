@@ -105,6 +105,16 @@ Cue times depend on the shot lengths only, never on the look.
 shot (`cross`, `land`, `strike`, `stop`, `bar`). A test compares it with the
 browser's own list, and another checks the templates' tracks against it.
 
+### Contact sheets for composed films
+
+The renderer delivers the whole film as one video clip. To keep even the
+shortest shot on the contact sheet, the composer writes `output.review_frames`
+from the same shot timings used for the sound cues. Every shot gets a frame
+clear of the cut. A journey, comparison, correction or stack gets its final
+view first. Up to the twelve-tile limit, the sheet also shows individual stops,
+the first side of a comparison, the original claim or a list in progress.
+The tiles appear in playback order. Watch the video to judge the transitions.
+
 ## Arcs
 
 `arcs/<id>.json` gives typed beats with a job and a share of the time, what the
