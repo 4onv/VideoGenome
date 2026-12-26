@@ -23,7 +23,7 @@ HAS_BROWSER = bool(importlib.util.find_spec("playwright"))
 
 STYLE_TEMPLATES = [
     "social.character-story", "social.puppet-story", "social.diorama-story", "educational.sketch-explainer",
-    "educational.woodcut-history", "educational.paper-popup", "educational.lowpoly-world",
+    "educational.woodcut-history", "educational.paper-popup", "educational.lowpoly-world", "social.motion-comic",
 ]
 
 CONTINUITY_PAGE = """<!doctype html><body><script type="module">
@@ -282,12 +282,12 @@ class StyleSceneTests(unittest.TestCase):
                         with tempfile.TemporaryDirectory() as directory:
                             takes.append(provider.generate("procedural", request, Path(directory)).path.read_bytes())
                     self.assertEqual(takes[0], takes[1])
-        self.assertEqual(len(seen), 17)
+        self.assertEqual(len(seen), 18)
 
     def test_every_story_look_repeats_exactly(self) -> None:
         from videogenome.providers.procedural import ProceduralProvider
         provider = ProceduralProvider("procedural", {})
-        for recipe_id in ("scene.character-story", "scene.puppet-story", "scene.painted-story"):
+        for recipe_id in ("scene.character-story", "scene.puppet-story", "scene.painted-story", "scene.motion-comic"):
             for preset in catalog.get(recipe_id).data["presets"]:
                 _, request = still_request(content(), {"recipe": recipe_id, "preset": preset}, "16x9")
                 request |= {"width": 640, "height": 360}   # the smallest size the pixel looks fit

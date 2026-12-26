@@ -109,6 +109,18 @@ class StyleRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ProductionError, "Unknown style"):
             styles.get("vaporwave")
 
+    def test_motion_comics_preserves_the_singular_comic_panels_alias(self) -> None:
+        for label, style, template, look in (
+            ("motion comic", "comic-panels", "social.character-story", "comic-panels"),
+            ("motion comics", "motion-comics", "social.motion-comic", "colour"),
+            ("four-panel comic", "motion-comics", "social.motion-comic", "colour"),
+        ):
+            with self.subTest(label=label):
+                self.assertEqual(styles.get(label).id, style)
+                route = styles.resolve(label)
+                self.assertEqual((route["id"], route["inputs"]), (template, {"look": look}))
+                self.assertCountEqual(route["formats"], ["16:9", "9:16", "1:1"])
+
     def test_a_described_only_style_is_refused_with_alternatives(self) -> None:
         row = styles.detail("photographed-stop-motion")
         self.assertEqual((row["level"], row["templates"], row["production"]), ("prompt", [], "physical"))

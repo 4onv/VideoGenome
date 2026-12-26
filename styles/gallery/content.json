@@ -124,6 +124,17 @@
     }
   },
   "recipes": {
+    "scene.motion-comic": {
+      "contract": "story",
+      "duration_seconds": 12,
+      "still_seconds": 11.125,
+      "sample": {
+        "question": "What does my seed need?",
+        "reply": "A little sun.",
+        "effect": "CLICK!",
+        "reaction": "That should do it!"
+      }
+    },
     "scene.character-story": {
       "contract": "story",
       "preset_still_seconds": {
