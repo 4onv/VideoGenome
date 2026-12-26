@@ -209,9 +209,8 @@
             <div class="block-heading">
               <h2 id="film-heading">No template tells your story?</h2>
               <p class="muted">
-                Describe it. You get a film of its own: a few shots with a moving
-                camera, slots for your words, and the same checks. You see the
-                story before anything is rendered.
+                Describe the film you want. Plan it directly with the options
+                below, or compare different ways to tell the same story.
               </p>
             </div>
             <div class="card film-card">
@@ -233,11 +232,16 @@
                     <option value="1x1">Square 1:1</option>
                   </select></label
                 >
-                <button type="button" class="btn primary" id="btn-film">
-                  Plan the film <svg class="icon"><use href="#i-arrow" /></svg>
-                </button>
+                <div class="film-actions">
+                  <button type="button" class="btn" id="btn-film-compare"
+                    aria-controls="film-concepts" aria-expanded="false">Compare stories</button>
+                  <button type="button" class="btn primary" id="btn-film">
+                    Plan the film <svg class="icon"><use href="#i-arrow" /></svg>
+                  </button>
+                </div>
               </div>
               <p class="hint" id="film-note"></p>
+              <section id="film-concepts" class="hidden" aria-label="Story comparison"></section>
               <div id="film-job" class="job hidden" aria-live="polite"></div>
               <div id="film-deliverables"></div>
             </div>

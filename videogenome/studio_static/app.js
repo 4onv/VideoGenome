@@ -911,7 +911,9 @@ function updateActions() {
     busy ||
     !(state.template?.sample_inputs || state.template?.copy_examples?.length);
   $("#btn-preview").disabled = $("#btn-capture").disabled = state.busy.code;
-  $("#btn-film").disabled = state.busy.film || state.busy.make;
+  for (const control of document.querySelectorAll("#home-film button, #home-film fieldset, #home-film select"))
+    control.disabled = state.busy.film || state.busy.make;
+  $("#film-brief").readOnly = state.busy.film;
 }
 async function openTemplate(id, updateHistory = true) {
   if (state.busy.make && state.template?.descriptor.id !== id) {
@@ -1803,16 +1805,159 @@ function fillFilmChoices(options) {
   $("#film-arc").onchange = note;
   note();
 }
-$("#film-brief").addEventListener("input", () => {
-  if (!state.busy.film) $("#film-job").classList.add("hidden"); // an old error no longer applies
+function filmBrief() {
+  const brief = $("#film-brief").value.trim();
+  if (!brief) {
+    $("#film-brief").focus();
+    throw new Error("Say what the film is about first.");
+  }
+  return brief;
+}
+// A response for a previous brief must never repopulate the chooser.
+let comparisonRevision = 0;
+function clearFilmComparison() {
+  comparisonRevision++;
+  clear($("#film-concepts")).classList.add("hidden");
+  $("#btn-film-compare").setAttribute("aria-expanded", "false");
+  clear($("#film-job")).classList.add("hidden");
+}
+$("#film-brief").addEventListener("input", clearFilmComparison);
+for (const id of ["film-aspect", "film-arc"])
+  $("#" + id).addEventListener("change", clearFilmComparison);
+// The drop-down and the gallery are two controls for the same decision.
+$("#film-look").addEventListener("change", (event) => {
+  const look = event.target.value;
+  if (!look) return clearFilmComparison();
+  const choices = document.querySelectorAll('#film-concepts input[name="story-look"]');
+  for (const radio of choices)
+    if (radio.value === look) radio.click();
 });
+
+function storyOption(concept, fps, recommended) {
+  const time = (frame) => Number((frame / fps).toFixed(1)) + "s";
+  const strip = h("span", { class: "beat-strip", "aria-hidden": "true" });
+  const beats = h("span", { role: "list" });
+  for (const shot of concept.shots) {
+    const section = h("span");
+    section.style.flexGrow = shot.end_frame - shot.start_frame;
+    strip.append(section);
+    beats.append(
+      h(
+        "span",
+        { class: "story-beat", role: "listitem" },
+        h("span", { class: "beat-time" }, time(shot.start_frame)),
+        h("span", {}, h("b", {}, pretty(shot.role)), " · ", pretty(shot.shot),
+          h("span", { class: "beat-purpose" }, shot.purpose)),
+      ),
+    );
+  }
+  return h(
+    "label",
+    { class: "story-option" },
+    h("span", { class: "story-facts" },
+      recommended ? h("strong", {}, "Suggested") : null,
+      `${concept.shots.length} shots · ${time(concept.frames)}`),
+    h("span", { class: "option-name" },
+      h("input", { type: "radio", name: "story", value: concept.arc,
+        checked: recommended, "aria-label": concept.title }),
+      concept.title),
+    h("span", {}, concept.summary),
+    strip,
+    beats,
+    h("span", { class: "story-reason" }, concept.reason),
+  );
+}
+function filmLookOption(id, look, selected) {
+  const palette = h("span", { class: "film-palette", "aria-hidden": "true" });
+  for (const colour of look.palette) {
+    const chip = h("span");
+    chip.style.backgroundColor = colour;
+    palette.append(chip);
+  }
+  const poster = look.preview?.poster;
+  return h(
+    "label",
+    { class: "film-look-option" },
+    poster ? h("img", { src: poster, alt: "", loading: "lazy", onerror: (e) => e.target.remove() }) : null,
+    palette,
+    h("span", { class: "option-name" },
+      h("input", { type: "radio", name: "story-look", value: id, checked: selected }),
+      look.title),
+  );
+}
+function showFilmComparison(data, brief) {
+  const revision = comparisonRevision;
+  const comparison = clear($("#film-concepts"));
+  const { concepts, recommended, fps, looks, aspect, brief_sha256, comparison_id } = data;
+  const initial = concepts.find((c) => c.arc === recommended);
+  const selection = h("div", { "aria-live": "polite" });
+  const heading = h("h3", { tabindex: "-1" }, "Compare story options");
+  const readChoice = () => {
+    const arc = comparison.querySelector('input[name="story"]:checked').value;
+    const look = comparison.querySelector('input[name="story-look"]:checked').value;
+    return { story: concepts.find((c) => c.arc === arc), look };
+  };
+  const describeChoice = (event) => {
+    const { story, look } = readChoice();
+    if (event?.target.name === "story-look") $("#film-look").value = look;
+    clear(selection).append(
+      h("b", {}, `${story.title} · ${looks[look].title} · ${aspect.replace("x", ":")}`),
+      h("p", {}, looks[look].description),
+      h("p", {}, story.truth),
+    );
+  };
+  const choose = () => runOperation("film", async (panel) => {
+    const { story, look } = readChoice();
+    panel.classList.remove("hidden");
+    panel.textContent = "Preparing your story in the editor…";
+    const plan = await api("film-choice", {
+      brief, aspect, arc: story.arc, look, fingerprint: story.fingerprint, brief_sha256, comparison_id,
+    });
+    if (revision !== comparisonRevision) return;
+    await openFilmPlan(plan, brief, panel);
+  });
+  comparison.append(
+    heading,
+    h("p", {}, "Studio compares story arcs locally, without calling a model or rendering video."),
+    ...(data.note ? [h("p", { class: "notice warning" }, data.note)] : []),
+    h("fieldset", { onchange: describeChoice },
+      h("legend", {}, "1. Choose a story"),
+      h("div", { class: "story-grid" },
+        concepts.map((c) => storyOption(c, fps, c === initial)))),
+    h("fieldset", { onchange: describeChoice },
+      h("legend", {}, "2. Choose a look"),
+      h("p", {}, "Posters use the same sample copy. Switching looks keeps your shots and timing."),
+      h("div", { class: "film-look-grid" },
+        Object.entries(looks).map(([id, look]) => filmLookOption(id, look, id === initial.storyboard.look)))),
+    h("div", { class: "film-selection" }, selection,
+      h("button", { id: "btn-film-choice", type: "button", class: "btn primary", onclick: choose },
+        "Open in editor", icon("arrow"))),
+  );
+  describeChoice();
+  comparison.classList.remove("hidden");
+  $("#btn-film-compare").setAttribute("aria-expanded", "true");
+  heading.focus();
+}
+$("#btn-film-compare").addEventListener("click", () =>
+  runOperation("film", async (panel) => {
+    clearFilmComparison();
+    const revision = comparisonRevision;
+    const brief = filmBrief();
+    const look = $("#film-look").value;
+    panel.classList.remove("hidden");
+    panel.textContent = "Comparing story arcs…";
+    const result = await api("film-concepts", {
+      brief, aspect: $("#film-aspect").value, ...(look ? { look } : {}),
+    });
+    if (revision !== comparisonRevision) return;
+    panel.classList.add("hidden");
+    showFilmComparison(result, brief);
+  }),
+);
 $("#btn-film").addEventListener("click", () =>
   runOperation("film", async (panel) => {
-    const brief = $("#film-brief").value.trim();
-    if (!brief) {
-      $("#film-brief").focus();
-      throw new Error("Say what the film is about first.");
-    }
+    clearFilmComparison();
+    const brief = filmBrief();
     const [arc, look] = [$("#film-arc").value, $("#film-look").value];
     const { job } = await api("film", {
       brief,
@@ -1820,33 +1965,46 @@ $("#btn-film").addEventListener("click", () =>
       ...(arc ? { arc } : {}),
       ...(look ? { look } : {}),
     });
-    const plan = await follow(job, panel);
-    state.templates = await api("templates");
-    fillTemplateSelect();
-    await openTemplate(plan.template);
-    $("#brief").value = brief;
-    setMode(state.info.writer ? "brief" : "manual");
-    const steps = plan.story.map((beat) =>
-      h("li", {}, h("b", {}, pretty(beat.role)), ` ${beat.purpose}`),
-    );
-    clear($("#make-job")).append(
-      h(
-        "div",
-        { class: "notice good film-plan" },
-        h("b", {}, plan.title),
-        h("ol", {}, steps),
-        plan.note ? h("p", {}, plan.note) : null,
-        h(
-          "p",
-          {},
-          "No one has reviewed this story yet. Change the words below, or plan it again with another story.",
-        ),
-      ),
-    );
-    $("#make-job").classList.remove("hidden");
-    panel.classList.add("hidden");
+    await openFilmPlan(await follow(job, panel), brief, panel);
   }),
 );
+async function openFilmPlan(plan, brief, panel) {
+  state.templates = await api("templates");
+  fillTemplateSelect();
+  await openTemplate(plan.template);
+  if (state.template?.descriptor.id !== plan.template) {
+    panel.classList.add("hidden");
+    return;
+  }
+  $("#brief").value = brief;
+  setMode(state.info.writer ? "brief" : "manual");
+  // A local draft can carry a different look from a previous edit.
+  const look = $("#slot-look");
+  if (look && look.value !== JSON.stringify(plan.look)) {
+    look.value = JSON.stringify(plan.look);
+    look.dispatchEvent(new Event("change"));
+  }
+  const steps = plan.story.map((beat) =>
+    h("li", {}, h("b", {}, pretty(beat.role)), ` ${beat.purpose}`),
+  );
+  clear($("#make-job")).append(
+    h(
+      "div",
+      { class: "notice good film-plan", tabindex: "-1" },
+      h("b", {}, plan.title),
+      h("ol", {}, steps),
+      plan.note ? h("p", {}, plan.note) : null,
+      h(
+        "p",
+        {},
+        "No one has reviewed this story yet. Change the words below, or plan it again with another story.",
+      ),
+    ),
+  );
+  $("#make-job").classList.remove("hidden");
+  panel.classList.add("hidden");
+  $(".film-plan").focus();
+}
 async function samplePreview(id) {
   return runOperation("make", async (panel) => {
     const { job } = await api(`preview-template/${encodeURIComponent(id)}`, {});
