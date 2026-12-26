@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Compare stories before production
+
+- Studio, `videogenome concepts` and MCP `compare_films` show up to three
+  distinct shot sequences, their timing and the reasons for each suggestion.
+  Choose a look independently from ten matching examples. Save the choice in
+  a storyboard and use the existing copy and render workflow.
+- The CLI writes a reusable JSON comparison and an optional offline HTML page.
+  See the [walkthrough](docs/compare-stories.md) for a sample brief.
+- New composed film IDs account for the brief, so different facts under the
+  same opening line no longer replace one another's saved inputs. Existing
+  saved templates keep their IDs.
+- Numeric claims can no longer match an overflowing number in a brief.
+
 ### Motion comics and review frames
 
 - Turn a short exchange into a [four-panel motion comic](docs/motion-comic.md).

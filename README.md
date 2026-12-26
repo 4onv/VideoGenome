@@ -152,6 +152,22 @@ videogenome create social.directed-promo --style "Luxury Dark" \
 videogenome critique out/promo.mp4                 # still stretches, empty frames, repeated layouts
 ~~~
 
+**Compare stories before rendering.** Open Studio and choose **Compare stories**
+or run the command below. See up to three different shot sequences side by
+side. Pick a story and a look independently. No writer or rendering service is
+needed for this step.
+
+~~~bash
+videogenome concepts --brief-file examples/planning/garden.txt \
+  -o out/stories.json --html out/stories.html
+~~~
+
+[![Paper and Print](previews/styles/paper-and-print.jpg)](previews/styles/paper-and-print.mp4)
+[![Cinematic Dark](previews/styles/cinematic-dark.jpg)](previews/styles/cinematic-dark.mp4)
+
+The two clips use the same garden example. [See all ten looks and take a
+story into the editor](docs/compare-stories.md).
+
 No template for your idea? `film` lets the model choose the shots as well, and
 composes a checked template from them. Any model behind an OpenAI-style chat API or
 a command-line program can be connected, and any agent over MCP. Small models still
