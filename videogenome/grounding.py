@@ -10,6 +10,7 @@ wrong objection costs a good line.
 """
 from __future__ import annotations
 
+import math
 import re
 
 FUNCTION_WORDS = frozenset("""a an the and or but nor so yet if then than that this these those there here it its i me my
@@ -137,6 +138,9 @@ def countable(brief: str, limit: int = 48) -> list[dict]:
     places = [(m.start(), m.end(), float(re.sub(r"[,\u202f\u00a0 ]", "", m.group(0))), 0) for m in NUMERAL.finditer(brief)]
     places += [(m.start(), m.end(), float(NUMBER_WORDS[m.group(0).lower()]), 1) for m in spelled.finditer(brief)]
     for start, end, value, order in sorted(places, key=lambda p: (p[3], p[0])):
+        # A long run of digits can overflow a float. Never offer it as a shot.
+        if not math.isfinite(value):
+            continue
         rest = brief[end:]
         if re.match(r"[-:/]\w|(?:st|nd|rd|th)\b|\s?(?:am|pm|a\.m|p\.m|o['\u2019]clock)\b", rest, re.I) \
                 or re.search(r"[:/#]$|[\w]-$", brief[:start]):

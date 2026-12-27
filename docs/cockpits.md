@@ -142,9 +142,10 @@ The intended loop has the agent acting as the writer:
    sheet returned as an image so the agent can judge the result. Pass
    `formats: ["all"]` (or e.g. `["16x9", "9x16"]`) for one video per delivery
    format, each with its own gates and contact sheet.
-4. When no template tells the story, `design_film` with a list of shots and their
-   purpose returns a new template id for steps 2 and 3
-   ([directed films](directed-films.md#any-brief-without-a-template)).
+4. When no template tells the story, [compare options](compare-stories.md)
+   with `compare_films`. Confirm the chosen arc and look with `choose_film`.
+   To supply a custom storyboard, use `design_film`. Both selection paths
+   return a template ID for the checks and render in steps 2 and 3.
 5. For something shots cannot express, write a self-contained HTML animation and
    call `capture_html`; the page runs unmodified on the virtual clock.
 

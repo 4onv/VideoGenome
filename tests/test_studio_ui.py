@@ -157,6 +157,65 @@ class StudioBrowserTests(unittest.TestCase):
         self.page.locator("#home-film").screenshot(path=str(shots / "studio-film-form-mobile.png"))
         self.assertFalse(self.page.evaluate("document.documentElement.scrollWidth > innerWidth"))
 
+    def test_compare_stories_and_open_a_different_story_and_look(self) -> None:
+        from playwright.sync_api import expect
+        brief = "Explain how the Millbrook seed library lends seeds in spring and collects them in autumn."
+        self.page.locator("#film-brief").fill(brief)
+        self.page.locator("#film-aspect").select_option("16x9")
+        self.page.locator("#btn-film-compare").click()
+        panel = self.page.locator("#film-concepts")
+        expect(panel.locator(".story-option")).to_have_count(3, timeout=30000)
+        stories = panel.locator('input[name="story"]')
+        expect(stories.first).to_be_checked()
+        stories.nth(1).check()
+        beats = panel.locator(".story-option").nth(1).locator(".beat-purpose").all_text_contents()
+        self.assertGreaterEqual(len(beats), 3)
+        looks = panel.locator(".film-look-option")
+        expect(looks).to_have_count(10)
+        self.assertGreaterEqual(looks.locator("img").count(), 3)
+        self.page.locator("#film-look").select_option("editorial-light")
+        expect(panel.locator('input[value="editorial-light"]')).to_be_checked()
+        panel.locator('input[value="paper-print"]').check()
+        expect(stories.nth(1)).to_be_checked()
+        expect(self.page.locator("#film-look")).to_have_value("paper-print")
+        expect(panel.locator(".film-selection")).to_contain_text("16:9")
+        shots = Path(os.environ.get("VIDEOGENOME_UI_ARTIFACTS", self.temp.name))
+        shots.mkdir(parents=True, exist_ok=True)
+        panel.screenshot(path=str(shots / "studio-story-comparison.png"))
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.assertFalse(self.page.evaluate("document.documentElement.scrollWidth > innerWidth"))
+        panel.screenshot(path=str(shots / "studio-story-comparison-mobile.png"))
+        with self.page.expect_request("**/api/film-choice") as selection:
+            panel.get_by_role("button", name="Open in editor").click()
+        sent = selection.value.post_data_json
+        self.assertEqual((sent["arc"], sent["look"], sent["aspect"]),
+                         (stories.nth(1).input_value(), "paper-print", "16x9"))
+        plan = self.page.locator(".film-plan")
+        expect(plan).to_contain_text("No one has reviewed this story yet", timeout=30000)
+        self.assertEqual(self.page.locator("#brief").input_value(), brief)
+        self.assertEqual(json.loads(self.page.locator("#slot-look").input_value()), "paper-print")
+        self.assertEqual(len(beats), plan.locator("li").count())
+        for line, purpose in zip(plan.locator("li").all_text_contents(), beats):
+            self.assertIn(purpose, line)
+
+    def test_new_brief_or_shape_dismisses_the_old_story_comparison(self) -> None:
+        from playwright.sync_api import expect
+        compare = self.page.locator("#btn-film-compare")
+        compare.click()
+        expect(self.page.locator("#film-job")).to_contain_text("Say what the film is about first")
+        brief = self.page.locator("#film-brief")
+        brief.fill("Explain how Millbrook rents out garden tools to new members.")
+        compare.click()
+        expect(compare).to_have_attribute("aria-expanded", "true", timeout=30000)
+        self.page.locator("#film-aspect").select_option("1x1")
+        expect(compare).to_have_attribute("aria-expanded", "false")
+        expect(self.page.locator("#btn-film-choice")).to_have_count(0)
+        compare.click()
+        expect(self.page.locator(".film-selection")).to_contain_text("1:1", timeout=30000)
+        brief.fill("A new brief")
+        expect(self.page.locator("#btn-film-choice")).to_have_count(0)
+        expect(compare).to_have_attribute("aria-expanded", "false")
+
     def test_two_looks_can_be_compared_side_by_side(self) -> None:
         from playwright.sync_api import expect
         self.page.locator('.tab[data-view="styles"]').click()

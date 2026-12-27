@@ -430,7 +430,8 @@ def _number_positions(value: float, brief: str) -> list[int]:
         number = float(re.sub(r"[,\u202f\u00a0 ]", "", match.group(0)))
         tail = re.match(r"\s*([a-z]+)", text[match.end():])
         scaled = number * SCALES[tail.group(1)] if tail and tail.group(1) in SCALES else None
-        if any(c is not None and abs(value - c) <= 1e-9 * max(1.0, abs(c)) for c in (number, scaled)):
+        if any(c is not None and math.isfinite(c) and abs(value - c) <= 1e-9 * max(1.0, abs(c))
+               for c in (number, scaled)):
             found.append(match.start())
     for match in re.finditer(r"[a-z]+", text):
         if NUMBER_WORDS.get(match.group(0)) == value:
@@ -459,7 +460,8 @@ def numbers_in(text: str) -> set[float]:
     for word in re.findall(r"[a-z]+", text.lower()):
         if word in NUMBER_WORDS:
             found.add(float(NUMBER_WORDS[word]))
-    return found
+    # Overflow would give an infinite tolerance and make any claim appear stated.
+    return {n for n in found if math.isfinite(n)}
 
 
 def _number_in(value: float, brief: str) -> bool:

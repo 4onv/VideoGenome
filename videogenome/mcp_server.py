@@ -22,7 +22,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
-from videogenome import __version__, styles
+from videogenome import __version__, planning, styles
 from videogenome.compiler import ProductionError
 from videogenome.direct import STORYBOARD
 from videogenome.service import Service
@@ -37,7 +37,8 @@ INSTRUCTIONS = """VideoGenome turns briefs into finished, measured videos from e
 Workflow: `library` (what can be made, by readiness) -> `template` (slot contracts and examples) ->
 write copy for the slots yourself -> `check_inputs` (fix every issue it reports; pass the brief so
 names, quotes and numbers are matched against it) -> `render` -> look at the returned contact sheet.
-When no template tells the story the brief needs, do not force one: call `design_film` with a storyboard
+When no template fits, use `compare_films` to see alternatives without generating media. Use `choose_film`
+to open the selected story and look. For a custom structure call `design_film` with a storyboard
 (which shots, in what order, what each is for; `arcs` has story shapes to start from). It returns a new
 template id; write its slots, `check_inputs` and `render` as usual.
 When the person names a look, call `styles` or `style` and set exactly the inputs it lists on that
@@ -75,6 +76,13 @@ TOOLS = [
           "suits, what the brief must supply and the templates that tell it. With a name, one arc in full; with "
           "seconds too, a shot list for the scene.directed-film recipe whose copy you still have to write.",
           {"name": IDENTIFIER, "seconds": {"type": "number", "minimum": 10, "maximum": 90}}),
+    _tool("compare_films", "Compare up to three story structures for a brief. Shows actual shot timing, "
+          "the reason for each suggestion and a separate look menu. Local planning only. No writer or render.",
+          planning.COMPARE["properties"], planning.COMPARE["required"]),
+    _tool("choose_film", "Save the selected template for check_inputs. Repeat the brief, aspect and requested "
+          "seconds from compare_films. Supply its comparison_id and brief_sha256, one candidate's arc and "
+          "fingerprint, and the chosen look. Pass energy to retain a non-default choice. Does not approve gates.",
+          planning.CHOOSE["properties"], planning.CHOOSE["required"]),
     _tool("design_film", "Make a new template for a story no existing one tells, from a storyboard: 3 to 9 shots, each "
           "a kind of staging, its role and its purpose. No code, copy or timing. Kinds: statement (one line), question, "
           "object (a drawn prop, named), number (one the brief states), versus (two sides), journey (2-4 ordered "
@@ -126,6 +134,8 @@ class Server:
             "styles": lambda a: self.service.styles(**a),
             "style": lambda a: self.service.style(a["name"]),
             "arcs": lambda a: self.service.arcs(a.get("name"), a.get("seconds")),
+            "compare_films": lambda a: self.service.compare_films(**a),
+            "choose_film": lambda a: self.service.choose_film(**a),
             "design_film": lambda a: self.service.design_film(
                 a["storyboard"], a["brief"], seconds=a.get("seconds"), aspect=a.get("aspect", "9x16"), author="agent (MCP)"),
             "templates": lambda a: self.service.templates(),

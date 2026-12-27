@@ -557,10 +557,10 @@
       },
       {
         "upstream": "Three-concept approval and look bake-off in Studio",
-        "kind": "none",
-        "id": null,
-        "partial": false,
-        "note": "the parts exist (`arcs`, style gallery, Studio compare); the approval flow does not"
+        "kind": "recipe",
+        "id": "scene.directed-film",
+        "partial": true,
+        "note": "[Compare up to three structures and ten looks](compare-stories.md). Records a selection. Previews use shared sample copy. Human approval stays separate."
       },
       {
         "upstream": "After Effects export",

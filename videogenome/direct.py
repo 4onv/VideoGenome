@@ -416,7 +416,7 @@ def _title(board: dict, brief: str) -> str | None:
 
 
 def compose(board: dict, **options) -> dict:
-    """The storyboard as a blueprint. Deterministic: the same storyboard gives the same template."""
+    """The same storyboard, brief and delivery options give the same template."""
     return compose_film(board, **options)[0]
 
 
@@ -447,7 +447,12 @@ def compose_film(board: dict, *, seconds: float | None = None, aspect: str = "9x
     frames = round(total * FPS)
     tracks = sound_tracks(shots, frames / FPS)
     title = " ".join(re.sub(r"[{}<>]", "", board["title"]).split())
-    digest = hashlib.sha256(json.dumps([board, seconds, aspect], sort_keys=True).encode()).hexdigest()[:8]
+    # Arc boards can have identical opening sentences but different facts.
+    # Keep one brief's settled inputs from overwriting another's workspace film.
+    identity = [board, seconds, aspect]
+    if brief:
+        identity.append(_digest(brief))
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:8]
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:32].strip("-") or "untitled"
     lufs = -16 if aspect == "16x9" else -14
     inputs = {
@@ -538,11 +543,10 @@ def settled_inputs(template_path: Path, brief: str) -> dict:
 def make_film(brief: str, profile, output: Path, *, board: dict | None = None, seconds: float | None = None,
               aspect: str = "9x16", choices: dict | None = None, max_attempts: int = 3, workdir: Path | None = None,
               template_dirs: Iterable[Path] = (), pinned: dict | None = None, formats: Iterable[str] = (),
-              write_deliverables: bool = True, log: Callable[[str], None] = print):
+              write_deliverables: bool = True, log: Callable[[str], None] = print, record: dict | None = None):
     """Brief to finished film: storyboard, compose, then the same ``create`` every template goes through."""
     from videogenome.create import create
     workdir = (workdir or output.parent / f"{output.stem}.job").resolve()
-    record = None
     if board is None:
         board, record = storyboard(brief, profile.writer(), seconds=seconds, pinned=choices, max_attempts=max_attempts)
         log(f"Story:    by {record['by']} after {len(record['attempts'])} attempt(s)")

@@ -107,6 +107,19 @@ class SlotContractTests(unittest.TestCase):
         self.assertFalse(_appears_in("M", "Meet the team in March."))
         self.assertFalse(_appears_in("vol", "Our volunteers sort food."))
 
+    def test_overflowing_numbers_never_ground_an_unrelated_claim(self) -> None:
+        from videogenome.fill import _number_in, _number_positions, numbers_in
+        from videogenome.grounding import countable
+        huge = "9" * 400
+        for quantity in (huge, "7" * 305 + " million"):
+            brief = f"Counted {quantity} leaves. Measured 24 branches."
+            self.assertNotIn(float("inf"), numbers_in(brief))
+            self.assertFalse(_number_in(42, brief))
+            self.assertEqual(_number_positions(42, brief), [])
+            self.assertTrue(_number_in(24, brief))
+        self.assertEqual(countable(f"Counted {huge} leaves. Measured 24 branches."),
+                         [{"value": 24, "unit": "", "label": "branches"}])
+
     def test_grounded_values_must_sit_next_to_their_label(self) -> None:
         data = json.loads(json.dumps(blueprint("social.vertical-tips")[0]))
         data["inputs"]["share"] = {"type": "number", "required": False, "fill": "verbatim",

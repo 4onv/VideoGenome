@@ -50,10 +50,14 @@ def _pipeline_option(parser: argparse.ArgumentParser) -> None:
                         help="Extra directory of pipeline profiles (also VIDEOGENOME_PIPELINE_PATH)")
 
 
-def _brief_options(parser: argparse.ArgumentParser) -> None:
+def _brief_source(parser: argparse.ArgumentParser) -> None:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--brief", help="Plain-language brief: who it is for, what to say, facts to use")
     source.add_argument("--brief-file", type=Path, help="Read the brief from a UTF-8 text file")
+
+
+def _brief_options(parser: argparse.ArgumentParser) -> None:
+    _brief_source(parser)
     parser.add_argument("--set", action="append", default=[], metavar="INPUT=VALUE",
                         help="Fix a text input yourself; VALUE is parsed as JSON when possible (repeatable)")
     parser.add_argument("--max-attempts", type=int, default=3,
@@ -281,6 +285,43 @@ def _report_created(receipts: dict[str, dict], args: argparse.Namespace) -> int:
     return 0
 
 
+def _concepts(args: argparse.Namespace) -> int:
+    from videogenome import planning
+    from videogenome.concept_report import report_html
+    brief = _brief(args)
+    if args.output and args.output.suffix.lower() != ".json":
+        raise ProductionError("Save the comparison with a .json extension")
+    if args.html and args.html.suffix.lower() != ".html":
+        raise ProductionError("Save the review page with a .html extension")
+    paths = [path.resolve() for path in (args.output, args.html, args.brief_file) if path]
+    if len(set(paths)) != len(paths):
+        raise ProductionError("The brief, comparison and review page need separate files")
+    data = planning.compare(brief, seconds=args.seconds, aspect=args.aspect.replace(":", "x"),
+                            look=args.look, energy=args.energy)
+    output = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    try:
+        if args.html:
+            page = report_html(data)
+            args.html.parent.mkdir(parents=True, exist_ok=True)
+            args.html.write_text(page, encoding="utf-8")
+        if not args.output:
+            print(output, end="")
+            return 0
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output, encoding="utf-8")
+    except OSError as exc:
+        raise ProductionError(f"Cannot save comparison: {exc}") from exc
+    for candidate in data["concepts"]:
+        mark = "*" if candidate["arc"] == data["recommended"] else " "
+        print(f"{mark} {candidate['arc']}  {candidate['seconds']:.1f}s  "
+              + " > ".join(s["shot"] for s in candidate["shots"]))
+        print(f"  {candidate['reason']}")
+    if data["note"]:
+        print(data["note"])
+    print(f"Saved {args.output}. Choose a story with film --concepts {args.output} --arc ID and the same brief.")
+    return 0
+
+
 def _film(args: argparse.Namespace) -> int:
     from videogenome import direct
     from videogenome.create import FillIncomplete
@@ -288,22 +329,36 @@ def _film(args: argparse.Namespace) -> int:
         raise ProductionError("Output must be an .mp4 file")
     if args.seconds is not None and not 8 <= args.seconds <= 90:
         raise ProductionError("--seconds must be 8 to 90")
+    if args.concepts and (not args.arc or args.storyboard):
+        raise ProductionError("Use --concepts with --arc ID and the original brief, without --storyboard")
     if args.storyboard and args.arc:
         raise ProductionError("Give a storyboard or an arc, not both")
     for option, value, allowed in (("--look", args.look, direct.LOOKS), ("--energy", args.energy, direct.ENERGIES)):
         if value and value not in allowed:
             raise ProductionError(f"{option} must be one of {', '.join(allowed)}")
-    brief, aspect = _brief(args), args.aspect.replace(":", "x")
+    brief, aspect = _brief(args), args.aspect.replace(":", "x") if args.aspect else None
     choices = {"look": args.look, "energy": args.energy}
-    board = None
-    if args.storyboard:
+    board = record = None
+    if args.concepts:
+        from videogenome.planning import from_report
+        # A late --set must not silently override the selection saved beside the film.
+        pinned = _pairs(args.set)
+        for key in ("look", "energy"):
+            if key in pinned:
+                if not isinstance(pinned[key], str) or choices[key] not in (None, pinned[key]):
+                    raise ProductionError(f"Choose one {key} for the film with --{key}")
+                choices[key] = pinned[key]
+        board, record = from_report(read_json(args.concepts), brief, args.arc, aspect=aspect,
+                                    seconds=args.seconds, **choices)
+        aspect, args.seconds = record["selection"]["aspect"], record["selection"]["seconds"]
+    elif args.storyboard:
         data = read_json(args.storyboard)
         board = {**data.get("storyboard", data), **{k: v for k, v in choices.items() if v}}
     elif args.arc:
         board = direct.from_arc(args.arc, brief=brief, **{k: v for k, v in choices.items() if v})
+    aspect = aspect or "9x16"
     profile = Profile.load(args.pipeline, search=args.pipelines)
     if args.storyboard_only:
-        record = None
         if board is None:
             board, record = direct.storyboard(brief, profile.writer(), seconds=args.seconds, pinned=choices,
                                               max_attempts=args.max_attempts)
@@ -320,7 +375,7 @@ def _film(args: argparse.Namespace) -> int:
         receipts, _, _, _ = direct.make_film(
             brief, profile, args.output, board=board, seconds=args.seconds, aspect=aspect, choices=choices,
             max_attempts=args.max_attempts, workdir=args.workdir, template_dirs=args.templates, pinned=_pairs(args.set),
-            formats=args.format, write_deliverables=not args.no_deliverables)
+            formats=args.format, write_deliverables=not args.no_deliverables, record=record)
     except (direct.BriefTooThin, FillIncomplete) as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
         return EXIT_INCOMPLETE
@@ -472,14 +527,23 @@ def main(argv: list[str] | None = None) -> int:
     _format_option(create)
     _style_option(create)
     _pipeline_option(create)
+    concepts = commands.add_parser("concepts", help="Compare story arcs and looks locally before writing copy")
+    _brief_source(concepts)
+    concepts.add_argument("-o", "--output", type=Path, help="Comparison JSON to resume with film (default stdout)")
+    concepts.add_argument("--html", type=Path, help="Also write a self-contained HTML review page")
+    concepts.add_argument("--seconds", type=float, help="Requested duration in seconds (default natural shot lengths)")
+    concepts.add_argument("--aspect", default="9x16", help="Main delivery shape, e.g. 16x9")
+    concepts.add_argument("--look", help="Initial film look, independent of the story")
+    concepts.add_argument("--energy", help="Initial soundtrack energy")
     any_film = commands.add_parser("film", help="Any brief to a finished film: the writer directs, code composes a template")
     _brief_options(any_film)
     any_film.add_argument("-o", "--output", type=Path, required=True, help="Programme .mp4 to write")
     any_film.add_argument("--seconds", type=float, help="Wanted length, 8 to 90 (default: what the shots need)")
-    any_film.add_argument("--aspect", default="9x16", metavar="ID", help="Main shape: 9x16 (default), 16x9 or 1x1")
+    any_film.add_argument("--aspect", metavar="ID", help="Main shape: 9x16 (default), 16x9 or 1x1")
     any_film.add_argument("--look", help="Use this look instead of letting the writer choose")
     any_film.add_argument("--energy", help="Use this music energy instead of letting the writer choose")
     any_film.add_argument("--arc", help="Tell it with this story arc (see `videogenome arcs`); the writer only writes copy")
+    any_film.add_argument("--concepts", type=Path, metavar="FILE", help="Choose --arc from a saved comparison JSON")
     any_film.add_argument("--storyboard", type=Path, metavar="FILE", help="Use this storyboard JSON instead of the writer's")
     any_film.add_argument("--storyboard-only", action="store_true", help="Write the storyboard and template, then stop")
     any_film.add_argument("--workdir", type=Path, help="Job directory (default: <output>.job next to the output)")
@@ -732,6 +796,8 @@ def main(argv: list[str] | None = None) -> int:
                       file=sys.stderr)
                 return 1
             return 0
+        if args.command == "concepts":
+            return _concepts(args)
         if args.command == "film":
             return _film(args)
         if args.command == "create":

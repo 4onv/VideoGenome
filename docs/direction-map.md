@@ -11,7 +11,7 @@ skeleton, `prompt` is described only, `missing` has nothing yet. **Partial**
 means something renders but covers less than the name suggests; the note says
 what is left out.
 
-**76 names mapped:** 35 template, 11 code, 16 partial, 2 prompt, 12 missing.
+**76 names mapped:** 35 template, 11 code, 17 partial, 2 prompt, 11 missing.
 
 ## Look directions
 
@@ -126,5 +126,5 @@ what is left out.
 |---|---|---|---|
 | Layered collage from a supplied poster (cut-outs, clean plate, keyframed layers) | none | missing | not built |
 | Presenter restyling, host mode, A-roll and C-roll | none | missing | needs supplied footage, consent and a provider |
-| Three-concept approval and look bake-off in Studio | none | missing | the parts exist (`arcs`, style gallery, Studio compare); the approval flow does not |
+| Three-concept approval and look bake-off in Studio | recipe `scene.directed-film` | code, **partial** | [Compare up to three structures and ten looks](compare-stories.md). Records a selection. Previews use shared sample copy. Human approval stays separate. |
 | After Effects export | none | missing | not built |

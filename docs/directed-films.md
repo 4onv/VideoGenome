@@ -37,6 +37,11 @@ Each offers all ten looks, an optional brand colour, and 16:9, 9:16 and 1:1.
 
 ## Any brief, without a template
 
+To see alternatives before asking a writer for copy, use
+[`videogenome concepts`](compare-stories.md). It compares different shot
+sequences and accounts for the time each one needs. Use **Compare stories**
+in Studio to pick a structure and look in the editor.
+
 ```bash
 videogenome film --pipeline procedural-writer --brief-file brief.txt -o out/film.mp4 --format all
 videogenome film ... --storyboard-only              # see and edit the story first

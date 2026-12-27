@@ -197,6 +197,19 @@
    "video": "styles/blueprint.mp4",
    "width": 480
   },
+  "brutalist-mono": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/brutalist-mono.jpg",
+   "preset": "brutalist-mono",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "2aa18f99a7512e523c41c25ad0acf87994692571569c2829bb30b09427a4430b",
+   "style": "brutalist-mono",
+   "video": "styles/brutalist-mono.mp4",
+   "width": 480
+  },
   "cardboard-diorama": {
    "audio": false,
    "height": 270,
@@ -219,6 +232,19 @@
    "source_sha256": "df4ed43c8ebebbca851b68fbbb77da1063f046f40a1cb70cdd6d9ec22841fc75",
    "style": "chalkboard",
    "video": "styles/chalkboard.mp4",
+   "width": 480
+  },
+  "cinematic-dark": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/cinematic-dark.jpg",
+   "preset": "cinematic-dark",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "3ad2dc18f012cc7a91f3dd126905af9f360a9d3ffbf56f52d8aed5c826952669",
+   "style": "cinematic-dark",
+   "video": "styles/cinematic-dark.mp4",
    "width": 480
   },
   "colored-shadow-puppetry": {
@@ -305,6 +331,19 @@
    "video": "styles/dark-pixel-grunge.mp4",
    "width": 480
   },
+  "editorial-light": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/editorial-light.jpg",
+   "preset": "editorial-light",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "f44db523e9d40be9443b9c85f0eea8c92aed0a9b97ed3371924f53fe0d3d2a23",
+   "style": "editorial-light",
+   "video": "styles/editorial-light.mp4",
+   "width": 480
+  },
   "editorial-typography": {
    "audio": false,
    "height": 270,
@@ -341,6 +380,19 @@
    "video": "styles/felt-and-fabric.mp4",
    "width": 480
   },
+  "flat-pop": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/flat-pop.jpg",
+   "preset": "flat-pop",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "96826014000d0426a9cf01799efe6c619aa5821b7bc9b81d7567485b37cf135c",
+   "style": "flat-pop",
+   "video": "styles/flat-pop.mp4",
+   "width": 480
+  },
   "flat-vector-cartoon": {
    "audio": false,
    "height": 270,
@@ -375,6 +427,19 @@
    "source_sha256": "7312957ecaf4ee753fdbc07180468d0d8a4fc2209bae693fe5ae2a416d81d1ed",
    "style": "gilded-deco",
    "video": "styles/gilded-deco.mp4",
+   "width": 480
+  },
+  "grainy-gradient": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/grainy-gradient.jpg",
+   "preset": "grainy-gradient",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "bc006954215886b52747856488f495dec347dccbee769d9cb194439c379d5e99",
+   "style": "grainy-gradient",
+   "video": "styles/grainy-gradient.mp4",
    "width": 480
   },
   "graphite-pencil": {
@@ -485,6 +550,19 @@
    "video": "styles/low-poly-neon-3d.mp4",
    "width": 480
   },
+  "luxury-dark": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/luxury-dark.jpg",
+   "preset": "luxury-dark",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "8a5f2784c31e9b44d2b83d4b4b38f14316dc79df2ed6c6c81ce2ca8ec1c58ddf",
+   "style": "luxury-dark",
+   "video": "styles/luxury-dark.mp4",
+   "width": 480
+  },
   "manga-screentone": {
    "audio": false,
    "height": 270,
@@ -582,6 +660,19 @@
    "video": "styles/origami-figure.mp4",
    "width": 480
   },
+  "paper-and-print": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/paper-and-print.jpg",
+   "preset": "paper-print",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "c27f57525059df9824fa3b523ee55677700e240fa878a91f10b069bb853559d0",
+   "style": "paper-and-print",
+   "video": "styles/paper-and-print.mp4",
+   "width": 480
+  },
   "paper-collage": {
    "audio": false,
    "height": 270,
@@ -618,6 +709,19 @@
    "video": "styles/paper-cutout-puppet.mp4",
    "width": 480
   },
+  "pastel-playful": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/pastel-playful.jpg",
+   "preset": "pastel-playful",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "c579891bbab1b36e27c53f57ba023aa8350c6962c2c2802f191765124007bad2",
+   "style": "pastel-playful",
+   "video": "styles/pastel-playful.mp4",
+   "width": 480
+  },
   "pixel-art": {
    "audio": false,
    "height": 270,
@@ -630,6 +734,19 @@
    "video": "styles/pixel-art.mp4",
    "width": 480
   },
+  "poster-colour-block": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/poster-colour-block.jpg",
+   "preset": "color-block",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "160403d796bc94006ff3ae4bafe4ecaec2eb2b7a638b0ceead8a1371bf7cc8f0",
+   "style": "poster-colour-block",
+   "video": "styles/poster-colour-block.mp4",
+   "width": 480
+  },
   "punk-zine": {
    "audio": false,
    "height": 270,
@@ -640,6 +757,19 @@
    "source_sha256": "2e6fb9a3e6d7cc19a4d10027729edcac2f07e77f0939b76a63a07e37f60536fc",
    "style": "punk-zine",
    "video": "styles/punk-zine.mp4",
+   "width": 480
+  },
+  "retro-analog": {
+   "audio": false,
+   "height": 270,
+   "poster": "styles/retro-analog.jpg",
+   "preset": "retro-analog",
+   "recipe": "scene.directed-film",
+   "scene_renderer": "Node Canvas",
+   "seconds": 6.0,
+   "source_sha256": "75516e86d2f1a51c242991635f3d9df1386832c558c59d0a14d0b5ca2b130d13",
+   "style": "retro-analog",
+   "video": "styles/retro-analog.mp4",
    "width": 480
   },
   "rubber-hose": {

@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
-from videogenome import __version__, previews
+from videogenome import __version__, planning, previews
 from videogenome.compiler import ProductionError, read_json
 from videogenome.service import Service, contact_sheet
 from videogenome.requests import (
@@ -47,6 +47,8 @@ POST_SCHEMAS = {
                             ("template", "brief")),
     "film": object_schema({"brief": {**BRIEF, "minLength": 1}, "arc": IDENTIFIER, "look": IDENTIFIER,
                            "energy": IDENTIFIER, "aspect": ASPECT, "seconds": FILM_SECONDS}, ("brief",)),
+    "film-concepts": planning.COMPARE,
+    "film-choice": planning.CHOOSE,
     "preview-recipe": object_schema(PREVIEW_PROPERTIES, ("recipe",)),
     "capture": object_schema(CAPTURE_PROPERTIES, ("html",)),
     "preview-template": object_schema({}),
@@ -236,6 +238,14 @@ class Studio:
             if head == "film":
                 return 202, {"job": self.jobs.submit("plan the story of your film",
                                                      lambda log: s.plan_film(**body, log=log))}
+            if head == "film-concepts":
+                result = s.compare_films(**body)
+                samples = previews.manifest()["styles"]
+                for look in result["looks"].values():
+                    look["preview"] = self.media_entry(samples.get(look["style"]))
+                return 200, result
+            if head == "film-choice":
+                return 200, s.choose_film(**body)
             if head == "render":
                 return 202, {"job": self.jobs.submit(
                     f"render {body['template']}",

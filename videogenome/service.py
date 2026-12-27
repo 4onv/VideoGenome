@@ -150,6 +150,30 @@ class Service:
         return {"arcs": [{k: arc[k] for k in ("id", "title", "summary")} for arc in arcs.library()],
                 "looks": direct.LOOKS, "energies": direct.ENERGIES}
 
+    def compare_films(self, brief: str, **options) -> dict:
+        """Preview alternative shot sequences without writing workspace files."""
+        from videogenome import planning
+        validate_request({"brief": brief, **options}, planning.COMPARE)
+        return planning.compare(brief, **options)
+
+    def choose_film(self, **choice) -> dict:
+        """Build only the selected board. Keep the decision alongside the template."""
+        from videogenome import direct, planning
+        validate_request(choice, planning.CHOOSE)
+        board, record = planning.select(**choice)
+        selection = record["selection"]
+        brief = choice["brief"]
+        blueprint, settled = direct.compose_film(board, brief=brief, seconds=selection["seconds"],
+                                                 aspect=selection["aspect"], author=record["by"])
+        folder = self.films / blueprint["id"]
+        if not self.workspace.contains(folder):
+            raise ProductionError("Film must stay in the workspace")
+        direct.save(blueprint, board, folder, record, settled=settled, brief=brief)
+        return {"template": blueprint["id"], "title": board["title"], "look": board["look"], "by": record["by"],
+                "story": board["beats"], "selection": selection, "slots_text": describe_slots(slot_contracts(blueprint)),
+                "note": "The story and claims still need human review.",
+                "next": "Fill the slots and call check_inputs with this template and the original brief before rendering."}
+
     def templates(self) -> list[dict]:
         from videogenome.catalog import discover
         return [{k: e[k] for k in ("id", "version", "title", "description", "category", "tags", "duration_seconds",
