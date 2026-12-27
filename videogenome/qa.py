@@ -6,6 +6,7 @@ Everything else, including aesthetic and storytelling judgements, stays
 """
 from __future__ import annotations
 
+import math
 import re
 import subprocess
 from pathlib import Path
@@ -106,6 +107,11 @@ class FFmpegAnalyzer(Analyzer):
         return {"metrics": values, "not_applicable": not_applicable, "details": details}
 
 
+def metric_for_receipt(value: object) -> object:
+    """Keep non-finite readings visible as text, never as JSON numbers or passing scores."""
+    return str(value) if isinstance(value, float) and not math.isfinite(value) else value
+
+
 def evaluate_gates(gates: list[dict], measurements: dict) -> list[dict]:
     """Apply machine checks; ``measurements`` is the merged analyzer report:
     ``{"metrics": {...}, "not_applicable": {...}, "sources": {...}}``."""
@@ -127,7 +133,7 @@ def evaluate_gates(gates: list[dict], measurements: dict) -> list[dict]:
                               "evidence": {"metric": metric,
                                            "reason": "no configured analyzer reports this metric"}})
             continue
-        value = metrics[metric]
+        value = metric_for_receipt(metrics[metric])
         passed = isinstance(value, (int, float)) and not isinstance(value, bool) and (
             ("min" not in check or value >= check["min"]) and
             ("max" not in check or value <= check["max"])
