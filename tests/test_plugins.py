@@ -608,10 +608,11 @@ class PipelineCompositionTests(unittest.TestCase):
 
     def test_custom_analyzer_metric_drives_a_gate(self) -> None:
         class FakeWER(Analyzer):
-            metrics = frozenset({"word_error_rate"})
+            metrics = frozenset({"word_error_rate", "confidence"})
 
             def measure(self, output, plan):
-                return {"metrics": {"word_error_rate": 0.04}, "details": {"model": "fake"}}
+                return {"metrics": {"word_error_rate": 0.04, "confidence": float("inf")},
+                        "details": {"model": "fake"}}
 
         plugins.register("analyzer", "test-wer", FakeWER)
         self.plan["quality_gates"].append({"id": "speech_accuracy", "mode": "automated",
@@ -626,6 +627,8 @@ class PipelineCompositionTests(unittest.TestCase):
         self.assertEqual((gate["status"], gate["evidence"]["source"]), ("passed", "FakeWER"))
         self.assertEqual(receipt["deliverables"], {})
         self.assertIn("integrated_lufs", receipt["measurements"]["not_applicable"])
+        self.assertEqual(receipt["measurements"]["confidence"], "inf")
+        json.dumps(receipt, allow_nan=False)
 
     def test_renderer_must_refuse_unsupported_features(self) -> None:
         class NoCards(Renderer):

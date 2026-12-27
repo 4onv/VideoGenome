@@ -11,7 +11,7 @@ from pathlib import Path
 from videogenome.compiler import ProductionError, confined_file, sha256_file
 from videogenome.plugins import PluginError
 from videogenome.profile import Profile
-from videogenome.qa import evaluate_gates
+from videogenome.qa import evaluate_gates, metric_for_receipt
 
 BASE_CAVEATS = [
     "Asset rights, consent and external origin are self-attested, not independently verified.",
@@ -46,7 +46,7 @@ def run_render(plan: dict, job_directory: Path, output: Path, profile: Profile, 
         result = analyzer.measure(output, plan)
         for metric, value in result.get("metrics", {}).items():
             if metric not in measurements["metrics"]:  # First analyzer wins; order is the profile's.
-                measurements["metrics"][metric] = value
+                measurements["metrics"][metric] = metric_for_receipt(value)
                 measurements["sources"][metric] = label
         for metric, reason in result.get("not_applicable", {}).items():
             measurements["not_applicable"].setdefault(metric, reason)

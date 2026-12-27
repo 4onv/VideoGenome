@@ -206,6 +206,20 @@ class GateAndSidecarUnitTests(unittest.TestCase):
         silent = {**self.MEASURED, "not_applicable": {"integrated_lufs": "programme audio is silent"}}
         self.assertEqual(evaluate_gates(gates[:1], silent)[0]["status"], "not_applicable")
 
+    def test_one_sided_gates_require_finite_numbers(self) -> None:
+        cases = [(float("inf"), "failed"), (float("-inf"), "failed"), (float("nan"), "failed"),
+                 (True, "failed"), (False, "failed"), ("1", "failed"), (1, "passed"), (1.0, "passed")]
+        for bound in ("min", "max"):
+            gate = {"id": "level", "status": "not_evaluated", "check": {"metric": "level", bound: 1}}
+            for value, expected in cases:
+                with self.subTest(bound=bound, value=value):
+                    report = {"metrics": {"level": value}, "sources": {"level": "test analyzer"}}
+                    result = evaluate_gates([gate], report)[0]
+                    self.assertEqual(result["status"], expected)
+                    self.assertEqual(result["evidence"]["source"], "test analyzer")
+                    self.assertEqual(result["evidence"][bound], 1)
+                    json.dumps(result, allow_nan=False)
+
     def test_subtitles_use_frame_exact_timestamps(self) -> None:
         plan = {"output": {"fps": 24}, "timeline": {"captions": {"cues": [
             {"id": "intro", "start_frame": 12, "end_frame": 72, "lines": ["Hello", "world"]},
