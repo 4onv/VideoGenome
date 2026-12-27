@@ -12,8 +12,10 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 from tests.test_cockpits import service
+from tools import studio_media
 from videogenome import previews
 from videogenome.compiler import ProductionError
 from videogenome.gif import export_gif
@@ -30,11 +32,49 @@ def featured(name: str) -> list[str]:
     return re.findall(r'"([^"]+)"', body)
 
 
+class PreviewFreshnessTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        (self.root / "still.jpg").write_bytes(b"poster")
+        self.poster = {"poster": "still.jpg", "source_sha256": "current"}
+
+    def check(self, task: tuple, entries: dict) -> list:
+        with patch.object(studio_media, "PREVIEW_ROOT", self.root), patch.object(studio_media, "plan", return_value=[task]):
+            return studio_media.stale({task[0]: entries})
+
+    def test_checks_declared_clips_but_accepts_poster_only(self) -> None:
+        task = ("recipes", "sample", "current", None)
+        self.assertEqual(self.check(task, {"sample": self.poster}), [])
+        for key, name in (("video", "sample.mp4"), ("audio_file", "sound.m4a")):
+            with self.subTest(key=key):
+                entry = {**self.poster, key: name, "audio": True}
+                self.assertEqual(self.check(task, {"sample": entry}), [task])
+                (self.root / name).write_bytes(b"clip")
+                self.assertEqual(self.check(task, {"sample": entry}), [])
+        self.assertEqual(self.check(task, {"sample": {**self.poster, "poster": "gone.jpg"}}), [task])
+        self.assertEqual(self.check(task, {"sample": {**self.poster, "source_sha256": "old"}}), [task])
+
+    def test_formats_are_checked_individually_and_rebuilt_together(self) -> None:
+        task = ("formats", "all", "current", None)
+        entries = {name: self.poster.copy() for name in studio_media.FORMAT_IDS}
+        self.assertEqual(self.check(task, entries), [])
+        entries["9x16"]["video"] = "gone.mp4"
+        self.assertEqual(self.check(task, entries), [task])
+        del entries["1x1"]
+        self.assertEqual(self.check(task, entries), [task])
+        (self.root / "gone.mp4").write_bytes(b"clip")
+        self.assertEqual(self.check(task, entries), [task])
+        entries["1x1"] = {**self.poster, "source_sha256": "old"}
+        self.assertEqual(self.check(task, entries), [task])
+
+
 class BundledPreviewTests(unittest.TestCase):
     def test_every_listed_file_exists_and_the_set_stays_small(self) -> None:
         manifest = previews.manifest()
         listed = [entry[key] for kind in manifest.values() for entry in kind.values()
-                  for key in ("video", "audio", "poster") if isinstance(entry.get(key), str)]
+                  for key in ("video", "audio_file", "poster") if isinstance(entry.get(key), str)]
         self.assertGreater(len(listed), 100)
         for relative in listed:
             with self.subTest(file=relative):

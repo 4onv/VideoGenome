@@ -214,12 +214,19 @@ def load_manifest() -> dict:
     return manifest
 
 
+def _current(entry: dict | None, digest: str) -> bool:
+    if not entry or entry.get("source_sha256") != digest or "poster" not in entry:
+        return False
+    # The "audio" flag describes the clip. A separate audio track is named by "audio_file".
+    return all(isinstance(entry[key], str) and (PREVIEW_ROOT / entry[key]).is_file()
+               for key in ("poster", "video", "audio_file") if key in entry)
+
+
 def stale(manifest: dict) -> list[tuple[str, str, str, object]]:
     out = []
     for kind, name, digest, argument in plan():
-        entry = manifest[kind].get("16x9" if kind == "formats" else name)
-        if (not entry or entry.get("source_sha256") != digest
-                or not (PREVIEW_ROOT / entry.get("poster", "missing")).is_file()):
+        names = FORMAT_IDS if kind == "formats" else (name,)
+        if not all(_current(manifest[kind].get(key), digest) for key in names):
             out.append((kind, name, digest, argument))
     return out
 
